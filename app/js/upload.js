@@ -7,6 +7,8 @@
 
 S.upload = (function () {
   var NAME = 'soffan.upload';
+  var LONGEST = 2560; // as in service/upload.js
+  var LARGEST = 2 * 1024 * 1024; // written as text it is a third larger than the picture
   var START = 5000; // how long each attempt to open the page gets
   var ATTEMPTS = 3;
   var ASK_EVERY = 1000;
@@ -97,5 +99,37 @@ S.upload = (function () {
     return { stop: function () { stopped = true; } };
   }
 
-  return { open: open };
+  /*
+   * On a computer the picture is a file. It is made as small as one from a phone, which also leaves out where and
+   * when it was taken. done(data) gets it as a data address, or '' when it is not a picture.
+   */
+  function choose(done) {
+    var input = S.el('input', { type: 'file', accept: 'image/*' });
+    input.onchange = function () {
+      if (!input.files[0]) return;
+      var address = URL.createObjectURL(input.files[0]);
+      var image = new Image();
+      image.onerror = function () {
+        URL.revokeObjectURL(address);
+        done('');
+      };
+      image.onload = function () {
+        var scale = Math.min(1, LONGEST / Math.max(image.naturalWidth, image.naturalHeight));
+        var canvas = S.el('canvas', { width: Math.max(1, Math.round(image.naturalWidth * scale)), height: Math.max(1, Math.round(image.naturalHeight * scale)) });
+        var context = canvas.getContext('2d');
+        context.fillStyle = '#10121a'; // behind a picture that is partly see-through
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(address);
+        var quality = 0.85;
+        var data = canvas.toDataURL('image/jpeg', quality);
+        while (data.length > LARGEST && quality > 0.4) data = canvas.toDataURL('image/jpeg', quality -= 0.15);
+        done(data);
+      };
+      image.src = address;
+    };
+    input.click();
+  }
+
+  return { open: open, choose: choose };
 })();

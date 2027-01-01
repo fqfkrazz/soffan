@@ -34,6 +34,22 @@ S.order = (function () {
     function hold(row) {
       var moved = false;
       row.classList.add('held');
+      function putDown() {
+        row.classList.remove('held');
+        page.onKey = page.onClick = null;
+        if (moved) save();
+      }
+      // With the mouse the next click is where it goes.
+      page.onClick = function (node) {
+        var other = [].filter.call(list.children, function (r) { return r.contains(node); })[0];
+        if (other && other !== row) {
+          var below = [].indexOf.call(list.children, other) > [].indexOf.call(list.children, row);
+          list.insertBefore(row, below ? other.nextSibling : other);
+          moved = true;
+        }
+        putDown();
+        return true;
+      };
       page.onKey = function (code) {
         if (code === K.UP || code === K.DOWN) {
           var other = code === K.UP ? row.previousSibling : row.nextSibling;
@@ -43,9 +59,7 @@ S.order = (function () {
           S.nav.focus(row); // brings it into view
           return;
         }
-        row.classList.remove('held');
-        page.onKey = null;
-        if (moved) save();
+        putDown();
       };
     }
     function fill() {

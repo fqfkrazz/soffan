@@ -14,7 +14,7 @@ S.jf = (function () {
   }
 
   function authHeader(token) {
-    var value = 'MediaBrowser Client="Soffan", Device="Samsung TV", DeviceId="' + deviceId() +
+    var value = 'MediaBrowser Client="Soffan", Device="' + S.host.device + '", DeviceId="' + deviceId() +
       '", Version="' + S.VERSION + '"';
     return token ? value + ', Token="' + token + '"' : value;
   }

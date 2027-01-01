@@ -5,7 +5,8 @@ S.KEY = {
   LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13,
   BACK: 10009, ESC: 27, BACKSPACE: 8, // Esc and Backspace stand in for Back in a desktop browser
   PLAY_PAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, FF: 417, REW: 412,
-  IME_DONE: 65376, IME_CANCEL: 65385
+  IME_DONE: 65376, IME_CANCEL: 65385,
+  LOUDER: 'louder', QUIETER: 'quieter' // on computers only
 };
 
 S.nav = (function () {
@@ -47,13 +48,14 @@ S.nav = (function () {
     }
   }
 
-  function focus(el) {
+  /* still is for the mouse, which the page must not move away from. */
+  function focus(el, still) {
     if (!el) return;
     if (current && current !== el) current.classList.remove('focused');
     if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
     current = el;
     el.classList.add('focused');
-    reveal(el);
+    if (still !== true) reveal(el);
     if (el.onFocused) el.onFocused();
   }
 

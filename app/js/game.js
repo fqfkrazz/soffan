@@ -145,9 +145,15 @@ S.game = (function () {
       window.requestAnimationFrame(frame);
     }
 
+    function steer(x) { state.target = Math.max(SOFA.width / 2, Math.min(WIDTH - SOFA.width / 2, x)); }
+    page.onPointer = steer;
+    page.onClick = function () {
+      if (!state.lives) begin();
+      return true;
+    };
     page.onKey = function (code) {
       if (code === K.LEFT || code === K.RIGHT) {
-        state.target = Math.max(SOFA.width / 2, Math.min(WIDTH - SOFA.width / 2, state.target + (code === K.LEFT ? -STEP : STEP)));
+        steer(state.target + (code === K.LEFT ? -STEP : STEP));
       } else if (code === K.ENTER) {
         if (!state.lives) begin();
       } else if (code === K.BACK || code === K.ESC || code === K.BACKSPACE) S.app.pop();

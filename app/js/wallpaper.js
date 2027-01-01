@@ -48,6 +48,7 @@ S.wallpaper = (function () {
   function screen() {
     var page = ui.screen('wallpaper');
     var place = el('div');
+    var computer = S.host.kind === 'desktop';
     var transfer = null; // while the phone can send a picture
 
     function stopTransfer() {
@@ -61,8 +62,8 @@ S.wallpaper = (function () {
       if (S.background.hasPicture()) {
         add(el('p', { text: S.t('background.howToShow') }));
         add(choices(S.background.fits(), S.background.fit, S.background.setFit));
-      } else add(el('p', { text: S.t('background.fromPhone') }));
-      var get = add(ui.button(S.t(S.background.hasPicture() ? 'background.replace' : 'background.get'), receive, 'tab primary'));
+      } else add(el('p', { text: computer ? S.t('background.fromFile') : S.t('background.fromPhone') }));
+      var get = add(ui.button(S.t(S.background.hasPicture() ? 'background.replace' : computer ? 'background.chooseFile' : 'background.get'), computer ? choose : receive, 'tab primary'));
       if (S.background.hasPicture()) {
         add(ui.button(S.t('background.remove'), function () {
           S.background.forget();
@@ -71,6 +72,15 @@ S.wallpaper = (function () {
         }, 'tab'));
       }
       S.nav.focus(get);
+    }
+
+    function choose() {
+      S.upload.choose(function (data) {
+        if (!page.alive) return;
+        if (!data) S.app.toast(S.t('background.phoneNotPicture'));
+        else if (!S.background.setPicture(data)) S.app.toast(S.t('background.tooLarge'));
+        own();
+      });
     }
 
     /* Shows where the phone should go, and waits for the picture. */

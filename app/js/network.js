@@ -19,7 +19,19 @@ S.network = (function () {
   /* A server chooses its own name, so it must not be able to hide the address shown next to it. */
   function clean(name) { return name.replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); }
 
-  function ask(address, path) { return S.request({ url: 'http://' + address + path, timeout: TIMEOUT }); }
+  /*
+   * On a computer the program around the app does the asking. Windows waits so long for an address where nobody
+   * answers that the browser would run out of connections, and everything else would have to wait too.
+   */
+  function ask(address, path) {
+    if (!S.host.probe) return S.request({ url: 'http://' + address + path, timeout: TIMEOUT });
+    return S.host.probe(address, path, TIMEOUT).then(function (answer) {
+      var data = null;
+      try { data = JSON.parse(answer.body); } catch (e) { /* something else than what is looked for */ }
+      if (answer.status >= 200 && answer.status < 300) return data;
+      throw Object.assign(new Error(data && data.message || ''), { status: answer.status });
+    });
+  }
 
   /* Each gives a promise of the server's name, or null when it is something else that answers. */
   function jellyfin(address) {
@@ -42,10 +54,10 @@ S.network = (function () {
     });
   }
 
-  /* The TV's own address at home, or '' when there is none. */
+  /* The address of this TV or computer at home, or '' when there is none. */
   function ownAddress() {
     var own = '';
-    try { own = String(window.webapis.network.getIp()); } catch (e) { /* not on a TV, or not connected */ }
+    try { own = String(S.host.address()); } catch (e) { /* not on a TV, or not connected */ }
     // Addresses that start with 100 can belong to the internet provider.
     return /^\d+\.\d+\.\d+\.\d+$/.test(own) && S.isLocalHost(own) && !/^100\./.test(own) ? own : '';
   }

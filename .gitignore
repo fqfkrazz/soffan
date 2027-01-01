@@ -1,5 +1,7 @@
 node_modules/
 test/shots/
+desktop/dist/
+desktop/shots/
 
 # made by tools/build.js and bridge/share.js
 app/js/languages.js

@@ -10,12 +10,11 @@
     });
   }
 
-  function exit() {
-    if (window.tizen) window.tizen.application.getCurrentApplication().exit();
-  }
+  // Keys on a keyboard that do the same as one on the remote control.
+  var SAME = { 32: K.PLAY_PAUSE, 179: K.PLAY_PAUSE, 178: K.STOP, 107: K.LOUDER, 187: K.LOUDER, 109: K.QUIETER, 189: K.QUIETER };
 
-  document.addEventListener('keydown', function (event) {
-    var code = event.keyCode;
+  /* What a key does. Gives false when it is left to the text field. */
+  function press(code) {
     var screen = S.app.top();
     var editing = document.activeElement && document.activeElement.tagName === 'INPUT';
     screen.touched = true;
@@ -26,28 +25,49 @@
         code === K.BACK || code === K.ESC;
       if (finish) {
         var field = document.activeElement.parentElement;
-        event.preventDefault();
         document.activeElement.blur();
         if (field.onSubmit && (code === K.ENTER || code === K.IME_DONE)) field.onSubmit();
       } else if (code === K.UP || code === K.DOWN) {
-        event.preventDefault();
         document.activeElement.blur();
         S.nav.move(screen.el, code);
-      }
-      return;
+      } else return false;
+      return true;
     }
 
-    event.preventDefault();
-    if (screen.onKey) return screen.onKey(code);
-
-    if (S.game.key(code)) return;
+    if (screen.onKey) {
+      screen.onKey(code);
+      return true;
+    }
+    if (S.game.key(code)) return true;
     if (code === K.LEFT || code === K.UP || code === K.RIGHT || code === K.DOWN) S.nav.move(screen.el, code);
     else if (code === K.ENTER) S.nav.select();
     else if (code === K.BACK || code === K.ESC || code === K.BACKSPACE) {
       if (S.app.depth() > 1) S.app.pop();
-      else exit();
+      else S.host.leave();
     }
+    return true;
+  }
+  S.app.press = press;
+
+  /* On a computer a text field can be written in at once, without OK first. */
+  function startsWriting(event) {
+    var field = S.nav.current();
+    return S.host.kind === 'desktop' && !S.app.top().onKey && field && field.input &&
+      event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.altKey && !event.metaKey;
+  }
+
+  document.addEventListener('keydown', function (event) {
+    var code = event.keyCode;
+    var writing = document.activeElement && document.activeElement.tagName === 'INPUT';
+    if (!writing && startsWriting(event)) {
+      S.app.top().touched = true;
+      S.nav.current().input.focus(); // which then gets the letter
+      return;
+    }
+    if (S.host.kind !== 'samsung' && !writing && SAME[code]) code = SAME[code];
+    if (press(code)) event.preventDefault();
   });
+  if (S.host.pointer) S.pointer.start();
 
   /* The sofa in the middle of the screen while the first titles load. It never waits for anything. */
   function hideSplash() {

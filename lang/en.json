@@ -190,7 +190,7 @@
     "browserCannot": "The browser cannot play the video.",
     "cannotConvert": "Jellyfin cannot convert the file.",
     "cannotOpen": "The video could not be opened: {{reason}}",
-    "converting": "The TV cannot play the file as it is. Jellyfin is converting it …",
+    "converting": "The file cannot be played as it is. Jellyfin is converting it …",
     "info": "Information",
     "next": "Next episode: {{title}}",
     "nextIn": "Next episode in {{seconds}} s: {{title}}",
@@ -209,7 +209,8 @@
     "stillThereKeys": "OK: continue · Back: stop",
     "subtitles": "Subtitles",
     "text": "Subtitles {{number}}",
-    "track": "Track {{number}}"
+    "track": "Track {{number}}",
+    "volume": "Volume {{percent}} %"
   },
   "info": {
     "bits": "{{bits}} bits",
@@ -224,14 +225,14 @@
     "pictureUnchanged": "picture unchanged",
     "playback": "Playback",
     "reason": "Reason",
-    "refused": "The TV refused the original file",
+    "refused": "The original file could not be played",
     "sound": "Audio",
     "soundUnchanged": "audio unchanged",
     "subtitle": "Subtitles",
     "subtitleOn": "On",
     "title": "About this playback",
-    "tvPlays": "The TV plays",
-    "tvShows": "The TV shows"
+    "tvPlays": "From the speakers",
+    "tvShows": "On the screen"
   },
   "reason": {
     "AudioChannelsNotSupported": "number of audio channels",
@@ -250,7 +251,7 @@
   },
   "trailer": {
     "blocked": "The trailer may only be played on YouTube.",
-    "failed": "The trailer could not be loaded. Check that the TV can reach the internet.",
+    "failed": "The trailer could not be loaded. Check the internet connection.",
     "keys": "OK: play/pause · ◀ ▶: seek · Back: close",
     "loading": "Loading the trailer …",
     "name": "Trailer",
@@ -292,10 +293,12 @@
   },
   "background": {
     "cancel": "Cancel",
+    "chooseFile": "Choose a picture",
     "closed": "The page for the phone has closed. Try again.",
     "contain": "Fit the whole picture",
     "cover": "Fill the screen",
     "fill": "Stretch",
+    "fromFile": "Choose a picture on the computer. It stays in Soffan, and is removed when you sign out.",
     "fromPhone": "Send a picture from your phone. It stays on the TV, and is removed when you sign out.",
     "get": "Get a picture from the phone",
     "howToShow": "How should the picture be shown?",
@@ -316,7 +319,7 @@
     "remove": "Remove the picture",
     "replace": "Get another picture",
     "scan": "Scan the code with your phone and choose a picture. The phone has to be on the same network as the TV.",
-    "tooLarge": "The TV has no room for the picture.",
+    "tooLarge": "There is no room for the picture.",
     "waiting": "Waiting for the picture …"
   },
   "settings": {
@@ -331,7 +334,7 @@
     "backgroundPlain": "Plain",
     "homeScreen": "The TV's home screen: {{status}}",
     "language": "Language",
-    "languageOfTv": "Same as the TV ({{language}})",
+    "languageOfTv": "Automatic ({{language}})",
     "signOut": "Sign out"
   },
   "about": {
@@ -356,7 +359,7 @@
     "newsHomeScreen": "The episode and the time left on the TV's home screen",
     "newsWhere": "Where to stream or buy, the cast, ratings and similar titles. Look in Discover",
     "requests": "requests sent",
-    "since": "On this TV since {{date}}",
+    "since": "On this device since {{date}}",
     "skips": "intros skipped",
     "skipsSaved": "intros skipped, {{time}} saved",
     "tagline": "Jellyfin and Seerr in one place",
@@ -382,7 +385,7 @@
     "addressScheme": "The address has to start with http or https.",
     "addressWithPassword": "Do not put a username or password in the address.",
     "bridgeNoSeerr": "The bridge cannot reach Seerr ({{reason}}).",
-    "bridgeStart": "The bridge in the app did not start ({{reason}}). Restart the TV, or use a bridge on the server.",
+    "bridgeStart": "The bridge in the app did not start ({{reason}}). Restart the device, or use a bridge on the server.",
     "needsHttps": "Addresses outside the home network have to use https.",
     "notSignedIn": "Not signed in.",
     "seerrExpired": "The sign-in to Seerr has expired. Reconnect it in the settings.",
@@ -394,5 +397,8 @@
     "status": "The server answered {{status}}.",
     "timeout": "The server did not answer in time.",
     "unreachable": "The server could not be reached. Check the address and the network."
+  },
+  "pointer": {
+    "fullScreen": "Full screen (F11)"
   }
 }

@@ -1,0 +1,65 @@
+{
+  "name": "soffan-desktop",
+  "productName": "Soffan",
+  "version": "0.11.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "description": "Jellyfin and Seerr in one app",
+  "homepage": "https://github.com/fqfkrazz/soffan",
+  "author": "The Soffan project <fqfkrazz@users.noreply.github.com>",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test.js",
+    "build": "node ../tools/build.js --texts && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "hls.js": "1.7.5"
+  },
+  "build": {
+    "appId": "io.github.fqfkrazz.soffan",
+    "copyright": "GPL-3.0-only",
+    "asar": true,
+    "npmRebuild": false,
+    "electronLanguages": ["en-US", "sv"],
+    "directories": { "output": "dist" },
+    "files": [
+      "main.js", "preload.js", "services.js", "package.json",
+      { "from": "../app", "to": "app", "filter": ["**/*", "!config.xml", "!service/service.js", "!service/upload.js"] },
+      { "from": "node_modules/hls.js/dist", "to": "hls", "filter": ["hls.light.min.js"] },
+      { "from": "node_modules/hls.js", "to": "hls", "filter": ["LICENSE"] },
+      { "from": "..", "to": ".", "filter": ["LICENSE"] },
+      "!node_modules"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "win": {
+      "icon": "icon.png",
+      "target": [{ "target": "nsis", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "artifactName": "Soffan-${version}-Windows.${ext}",
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": true
+    },
+    "linux": {
+      "executableName": "soffan",
+      "icon": "icon.png",
+      "category": "AudioVideo;Video;Player",
+      "synopsis": "Jellyfin and Seerr in one app",
+      "target": [{ "target": "AppImage", "arch": ["x64"] }, { "target": "deb", "arch": ["x64"] }]
+    },
+    "appImage": { "artifactName": "Soffan-${version}-Linux.${ext}" },
+    "deb": { "artifactName": "Soffan-${version}-Linux.${ext}" }
+  }
+}

@@ -173,7 +173,7 @@ function fromCrowdin() {
 
   await press('Language: English'); await shot('51-languages');
   const options = await page.$$eval('.option', (n) => n.map((x) => x.textContent));
-  assert.strictEqual(options[0], '● Same as the TV (English)');
+  assert.strictEqual(options[0], '● Automatic (English)');
   assert(options.includes('○ Svenska'), options.join());
   await press('Svenska'); await wait(600);
   const settings = await page.textContent('.screen:not(.hidden)');
@@ -182,7 +182,7 @@ function fromCrowdin() {
   assert((await page.textContent('#screens')).includes('Fortsätt titta'));
   await page.reload(); await wait(1800);
   assert((await page.textContent('#screens')).includes('Fortsätt titta'));
-  await press('Inställningar'); await press('Språk: Svenska'); await press('Samma som TV:n'); await wait(600);
+  await press('Inställningar'); await press('Språk: Svenska'); await press('Automatiskt'); await wait(600);
   assert((await page.textContent('.screen:not(.hidden)')).includes('Language: English'));
   assert.deepStrictEqual(page.errors, []);
   step('another language can be chosen, and is remembered');

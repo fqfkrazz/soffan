@@ -57,8 +57,8 @@ function parse(text) {
 // Addresses and names that exist at home only. With any other name a web page could have pointed it here.
 var HOME_HOST = /^(\d+\.\d+\.\d+\.\d+|\[[0-9a-f:]+\]|[\w-]+|[\w.-]+\.(local|lan|home|home\.arpa))(:\d{1,5})?$/i;
 
-/* A packaged TV app sends no origin, "null" or "file://". */
-function fromApp(origin) { return origin === 'null' || origin === 'file://'; }
+/* A packaged TV app sends no origin, "null" or "file://". The program for computers has an address of its own. */
+function fromApp(origin, options) { return origin === 'null' || origin === 'file://' || (!!options.origin && origin === options.origin); }
 
 /*
  * Whether a call can come from the app. Web pages have an origin of their own, except in a sandboxed frame
@@ -70,12 +70,12 @@ function trusted(req, options) {
   var origin = req.headers.origin;
   if (!HOME_HOST.test(host) && host.toLowerCase() !== options.host) return false;
   if (origin === undefined) return true;
-  return fromApp(origin) && (!!options.key || /\bTizen\b/.test(req.headers['user-agent'] || ''));
+  return fromApp(origin, options) && (!!options.key || /\bTizen\b/.test(req.headers['user-agent'] || ''));
 }
 
 function cors(req) {
   var origin = req.headers.origin;
-  if (!fromApp(origin)) return {};
+  if (!req.fromApp) return {};
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Credentials': 'true',
@@ -206,6 +206,7 @@ function forward(seerr, req, res, path) {
  *   key    if given, every path but the trailer page has to start with /key
  *   share  folder with the files for Apps2Samsung, if any
  *   host   a name the bridge is reached by, other than those at home
+ *   origin where the page of the app comes from, when it is not a file
  *   closed set to true later on, when nothing more may be passed on
  */
 function create(options) {
@@ -213,6 +214,7 @@ function create(options) {
   if (!/^https?:$/.test(seerr.protocol) || !seerr.hostname) throw new Error('Bad address');
 
   return http.createServer(function (req, res) {
+    req.fromApp = fromApp(req.headers.origin, options);
     if (/[^\x21-\x7e]/.test(req.url)) return refuse(req, res, 400, 'Bad address');
     if (!trusted(req, options)) return refuse(req, res, 403, 'Not for web pages');
     if (req.method === 'OPTIONS') {

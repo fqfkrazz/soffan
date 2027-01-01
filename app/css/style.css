@@ -240,3 +240,28 @@ p { margin-bottom: 20px; line-height: 1.4; }
 .trailer { background: #000; }
 .trailer-frame { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; pointer-events: none; }
 .up-next { position: absolute; left: 80px; right: 80px; bottom: 100px; padding: 30px 40px; background: rgba(0, 0, 0, 0.85); border-radius: 16px; font-size: 32px; }
+
+/*
+ * On a computer. The window is made to hold 1920x1080 by zooming (desktop/main.js), and the page is in the middle
+ * when the window has another shape. The film may use all of it.
+ */
+.on-desktop { width: 100%; height: 100%; background: #10121a; cursor: default; user-select: none; }
+.on-desktop body { position: absolute; left: 50%; top: 50%; margin: -540px 0 0 -960px; }
+.on-desktop .video, .on-desktop .trailer-frame { position: fixed; width: 100vw; height: 100vh; }
+.on-desktop #splash { width: 100%; height: 100%; }
+.on-desktop #splash img { left: 50%; top: 50%; margin: -200px 0 0 -240px; }
+.on-desktop body.playing:not(.pointing) { cursor: none; }
+.on-desktop .focusable, .pointer-button { cursor: pointer; }
+.osd-bar:before { content: ''; position: absolute; left: 0; right: 0; top: -20px; bottom: -20px; } /* easier to hit */
+
+.pointer-button {
+  position: fixed; z-index: 15; width: 76px; height: 76px; border-radius: 50%; color: #fff; text-align: center;
+  background: rgba(10, 12, 20, 0.8); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+.pointer-button .icon { width: 42px; height: 42px; margin-top: 17px; }
+.pointer-button:hover { background: #3d5afe; }
+.pointer-back, .pointer-full { top: 14px; width: 54px; height: 54px; }
+.pointer-back .icon, .pointer-full .icon { width: 30px; height: 30px; margin-top: 12px; }
+.pointer-back { left: 14px; }
+.pointer-full { right: 14px; }
+body:not(.pointing) .pointer-button { display: none; }

@@ -190,7 +190,7 @@
     "browserCannot": "Webbläsaren kan inte spela videon.",
     "cannotConvert": "Jellyfin kan inte konvertera filen.",
     "cannotOpen": "Kunde inte öppna videon: {{reason}}",
-    "converting": "TV:n kan inte spela filen som den är. Jellyfin konverterar den …",
+    "converting": "Filen kan inte spelas som den är. Jellyfin konverterar den …",
     "info": "Information",
     "next": "Nästa avsnitt: {{title}}",
     "nextIn": "Nästa avsnitt om {{seconds}} s: {{title}}",
@@ -209,7 +209,8 @@
     "stillThereKeys": "OK: fortsätt · Tillbaka: avsluta",
     "subtitles": "Undertexter",
     "text": "Text {{number}}",
-    "track": "Spår {{number}}"
+    "track": "Spår {{number}}",
+    "volume": "Volym {{percent}} %"
   },
   "info": {
     "bits": "{{bits}} bitar",
@@ -224,14 +225,14 @@
     "pictureUnchanged": "bilden oförändrad",
     "playback": "Uppspelning",
     "reason": "Orsak",
-    "refused": "TV:n nekade originalfilen",
+    "refused": "Originalfilen gick inte att spela",
     "sound": "Ljud",
     "soundUnchanged": "ljudet oförändrat",
     "subtitle": "Undertext",
     "subtitleOn": "På",
     "title": "Information om uppspelningen",
-    "tvPlays": "TV:n spelar",
-    "tvShows": "TV:n visar"
+    "tvPlays": "I högtalarna",
+    "tvShows": "På skärmen"
   },
   "reason": {
     "AudioChannelsNotSupported": "antalet ljudkanaler",
@@ -250,7 +251,7 @@
   },
   "trailer": {
     "blocked": "Trailern får inte spelas upp utanför YouTube.",
-    "failed": "Kunde inte ladda trailern. Kontrollera att TV:n når internet.",
+    "failed": "Kunde inte ladda trailern. Kontrollera internetanslutningen.",
     "keys": "OK: spela/pausa · ◀ ▶: spola · Tillbaka: stäng",
     "loading": "Laddar trailern …",
     "name": "Trailer",
@@ -292,10 +293,12 @@
   },
   "background": {
     "cancel": "Avbryt",
+    "chooseFile": "Välj en bild",
     "closed": "Sidan för mobilen har stängts. Försök igen.",
     "contain": "Visa hela bilden",
     "cover": "Fyll skärmen",
     "fill": "Sträck ut",
+    "fromFile": "Välj en bild på datorn. Den stannar i Soffan, och tas bort när du loggar ut.",
     "fromPhone": "Skicka en bild från mobilen. Den stannar på TV:n, och tas bort när du loggar ut.",
     "get": "Hämta en bild från mobilen",
     "howToShow": "Hur ska bilden visas?",
@@ -316,7 +319,7 @@
     "remove": "Ta bort bilden",
     "replace": "Hämta en annan bild",
     "scan": "Skanna koden med mobilen och välj en bild. Mobilen måste vara på samma nätverk som TV:n.",
-    "tooLarge": "TV:n har inte plats för bilden.",
+    "tooLarge": "Det finns inte plats för bilden.",
     "waiting": "Väntar på bilden …"
   },
   "settings": {
@@ -331,7 +334,7 @@
     "backgroundPlain": "Enfärgad",
     "homeScreen": "TV:ns hemskärm: {{status}}",
     "language": "Språk",
-    "languageOfTv": "Samma som TV:n ({{language}})",
+    "languageOfTv": "Automatiskt ({{language}})",
     "signOut": "Logga ut"
   },
   "about": {
@@ -356,7 +359,7 @@
     "newsHomeScreen": "Avsnitt och tid kvar på TV:ns hemskärm",
     "newsWhere": "Var titlar går att se eller köpa, medverkande, betyg och liknande titlar. Se Upptäck",
     "requests": "önskemål skickade",
-    "since": "På den här TV:n sedan {{date}}",
+    "since": "På den här enheten sedan {{date}}",
     "skips": "intron överhoppade",
     "skipsSaved": "intron överhoppade, {{time}} sparat",
     "tagline": "Jellyfin och Seerr på samma ställe",
@@ -382,7 +385,7 @@
     "addressScheme": "Adressen måste börja med http eller https.",
     "addressWithPassword": "Skriv inte användarnamn eller lösenord i adressen.",
     "bridgeNoSeerr": "Bryggan når inte Seerr ({{reason}}).",
-    "bridgeStart": "Bryggan i appen startade inte ({{reason}}). Starta om TV:n, eller använd en brygga på servern.",
+    "bridgeStart": "Bryggan i appen startade inte ({{reason}}). Starta om enheten, eller använd en brygga på servern.",
     "needsHttps": "Adresser utanför hemnätet måste använda https.",
     "notSignedIn": "Inte inloggad.",
     "seerrExpired": "Inloggningen i Seerr har gått ut. Koppla om under Inställningar.",
@@ -394,5 +397,8 @@
     "status": "Servern svarade {{status}}.",
     "timeout": "Servern svarade inte i tid.",
     "unreachable": "Kunde inte nå servern. Kontrollera adressen och nätverket."
+  },
+  "pointer": {
+    "fullScreen": "Helskärm (F11)"
   }
 }

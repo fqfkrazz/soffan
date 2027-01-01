@@ -97,6 +97,12 @@ function send(res, status, data, headers) {
 }
 
 const jellyfin = http.createServer(async (req, res) => {
+  // Jellyfin lets any page ask, as long as it has the key. Seerr does not.
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, DELETE' });
+    return res.end();
+  }
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   const data = await body(req);

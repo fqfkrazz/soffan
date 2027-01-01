@@ -94,6 +94,11 @@ S.trailer = (function () {
       else if (code === K.RIGHT || code === K.FF) send('seek', 10);
       showOsd();
     };
+    screen.onClick = function () {
+      screen.onKey(S.KEY.ENTER);
+      return true;
+    };
+    screen.onPointer = showOsd;
     screen.onDestroy = function () {
       removeFrame();
       clearTimeout(osdTimer);

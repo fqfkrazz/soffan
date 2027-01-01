@@ -1,7 +1,8 @@
 /*
  * The bridge to Seerr inside the app (service/bridge.js), for those without one on a server. It runs in
- * the TV's background service, which comes and goes, so every call makes sure that it is there.
- * Only this app can use it: it is open to this TV only, and every call needs a key made for this run.
+ * the TV's background service, which comes and goes, so every call makes sure that it is there. On a computer
+ * it runs in the program around the app (desktop/services.js).
+ * Only this app can use it: it is open to this device only, and every call needs a key made for this run.
  */
 'use strict';
 
@@ -19,7 +20,8 @@ S.bridge = (function () {
   function origin() { return 'http://127.0.0.1:' + settings.port; }
 
   function makeSettings(seerr) {
-    return { port: 49152 + S.random(16000), key: S.randomKey(), seerr: seerr };
+    // Above those that Linux, and so the TV, lends out to others by itself.
+    return { port: 61000 + S.random(4500), key: S.randomKey(), seerr: seerr };
   }
 
   function listen() {
@@ -37,6 +39,11 @@ S.bridge = (function () {
 
   /* Starts the background service, or reaches the one that runs. name says what it should do, see service/service.js. */
   function launch(name, value) {
+    if (S.host.launch) {
+      S.host.launch(name, value).then(function (answer) { if (answer) problem = String(answer).slice(0, 120); },
+        function (error) { problem = error.name; });
+      return;
+    }
     var app = window.tizen.application;
     var control = new window.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default', null, null, null,
       [new window.tizen.ApplicationControlData(name, [value])]);
@@ -82,7 +89,7 @@ S.bridge = (function () {
   }
 
   return {
-    available: function () { return !!(window.tizen && window.tizen.ApplicationControl && window.crypto); },
+    available: function () { return !!(window.crypto && (S.host.launch || window.tizen && window.tizen.ApplicationControl)); },
     ready: ready,
     /* For the other things that the service can do. */
     launchService: launch,
