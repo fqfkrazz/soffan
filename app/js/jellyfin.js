@@ -121,7 +121,7 @@ S.jf = (function () {
         recursive: true, includeItemTypes: 'Movie,Series', imageTypes: 'Backdrop', sortBy: 'Random', limit: limit,
         enableImageTypes: 'Backdrop', imageTypeLimit: 1, enableUserData: false, enableTotalRecordCount: false
       })).then(function (r) {
-        return r.Items.map(function (item) { return S.jf.backdropUrl(item, 1280); }).filter(Boolean);
+        return r.Items.map(function (item) { return S.jf.backdropUrl(item); }).filter(Boolean);
       });
     },
     /* In the order of the ids. Those that are gone are left out. */
@@ -185,7 +185,8 @@ S.jf = (function () {
       var tag = item.ImageTags && item.ImageTags.Primary;
       return tag ? session.url + '/Items/' + item.Id + '/Images/Primary' + S.query({ maxWidth: width, tag: tag }) : null;
     },
-    backdropUrl: function (item, width) {
+    /* Behind the screens, where it is dim. A larger one would only take longer. */
+    backdropUrl: function (item) {
       var id = item.Id;
       var tags = item.BackdropImageTags;
       if (!tags || !tags.length) {
@@ -193,7 +194,7 @@ S.jf = (function () {
         tags = item.ParentBackdropImageTags;
       }
       return id && tags && tags.length
-        ? session.url + '/Items/' + id + '/Images/Backdrop/0' + S.query({ maxWidth: width || 1920, tag: tags[0] })
+        ? session.url + '/Items/' + id + '/Images/Backdrop/0' + S.query({ maxWidth: 1280, tag: tags[0] })
         : null;
     },
 

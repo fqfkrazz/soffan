@@ -261,6 +261,7 @@ S.seerr = (function () {
     },
 
     image: function (path, size) { return path ? 'https://image.tmdb.org/t/p/' + size + path : null; },
+    backdropUrl: function (media) { return this.image(media.backdropPath, 'w1280'); },
 
     statusLabel: function (mediaInfo) {
       var status = mediaInfo && mediaInfo.status;

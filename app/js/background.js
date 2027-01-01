@@ -11,6 +11,8 @@ S.background = (function () {
   var FADE = 1500; // as in the style sheet
   var QUICK = 600; // and for the pictures of titles, which follow the user
   var PATIENCE = 1000; // how long the picture of one title may be behind another
+  var REST = 200; // how long a title has the focus before its picture is fetched, in case it is opened
+  var KEEP = 4; // how many such pictures are kept
   var PER_CALL = 12;
   var DIM = 0.24; // how much of a picture shows, so that the texts can be read whatever is on it
   var TITLE = 0.22; // the same for the picture of a title
@@ -29,6 +31,8 @@ S.background = (function () {
   var running = false;
   var round = 0; // what was asked for before stop() must not show up after it
   var wanted = ''; // the picture of the title on the screen
+  var ready = []; // pictures of titles that may be opened
+  var resting = null;
 
   function host() { return document.getElementById('background'); }
   function scene() { return document.getElementById('scene'); }
@@ -65,6 +69,36 @@ S.background = (function () {
     host().classList.remove('covered');
   }
 
+  /* The picture at an address, one of those kept if it is there. */
+  function pictureAt(url) {
+    var kept = ready.filter(function (image) { return image.address === url; })[0];
+    ready = ready.filter(function (image) { return image !== kept; });
+    if (kept && (kept.naturalWidth || !kept.complete)) return kept; // not one that failed
+    var image = S.el('img', { alt: '' });
+    image.address = url;
+    image.src = url;
+    return image;
+  }
+
+  /* Fetches the picture of a title the user has stopped at, so that it is here if the title is opened. */
+  function prepare(url) {
+    clearTimeout(resting);
+    resting = setTimeout(function () {
+      if (url && url !== wanted) ready = ready.concat(pictureAt(url)).slice(-KEEP);
+    }, REST);
+  }
+
+  function whenLoaded(image, done, failed) {
+    // Made ready to be drawn first, where the TV can, so that the fading does not start with a halt.
+    function loaded() {
+      if (image.decode) image.decode().then(done, done);
+      else done();
+    }
+    if (image.complete && image.naturalWidth) return loaded();
+    image.onload = loaded;
+    image.onerror = failed;
+  }
+
   /*
    * Puts the picture of a title in front of the background, or with '' lets the background come back. What is
    * there stays until the new picture has loaded, so that one goes over into the other.
@@ -73,14 +107,12 @@ S.background = (function () {
     if (url === wanted) return;
     wanted = url;
     if (!url) return uncover();
-    var image = S.el('img', { alt: '' });
-    image.onload = function () {
+    var image = pictureAt(url);
+    whenLoaded(image, function () {
       if (wanted !== url) return;
       put(scene(), image, TITLE, QUICK);
       host().classList.add('covered');
-    };
-    image.onerror = function () { if (wanted === url) title(''); };
-    image.src = url;
+    }, function () { if (wanted === url) title(''); });
     setTimeout(function () { if (wanted === url && !image.parentElement) uncover(); }, PATIENCE);
   }
 
@@ -165,6 +197,8 @@ S.background = (function () {
   function stop() {
     halt();
     wanted = '';
+    ready = [];
+    clearTimeout(resting);
     S.clear(scene());
     S.clear(host()).classList.remove('covered');
   }
@@ -180,6 +214,7 @@ S.background = (function () {
     start: start,
     stop: stop,
     title: title,
+    prepare: prepare,
     chosen: chosen,
     choose: choose,
     options: function () {

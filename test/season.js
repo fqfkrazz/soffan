@@ -36,6 +36,15 @@ const step = (s) => console.log('ok  ' + s);
     const r = [...document.querySelectorAll('.season-row .card')].find((c) => c.querySelector('.card-title').textContent === t).getBoundingClientRect();
     return { left: Math.round(r.left), top: Math.round(r.top), bottom: Math.round(r.bottom) };
   }, text);
+  // How high up the controls were at most while something was done.
+  const highest = async (act, ms) => {
+    await page.evaluate(() => {
+      window.tops = [];
+      (function look() { if (window.tops) { window.tops.push(document.querySelector('.osd-buttons').getBoundingClientRect().top); requestAnimationFrame(look); } })();
+    });
+    await act(); await wait(ms || 600);
+    return page.evaluate(() => { const tops = window.tops; window.tops = null; return Math.min(...tops); });
+  };
   const focusOn = (text) => page.evaluate((t) => S.nav.focus([...document.querySelectorAll('.focusable')].find((n) => n.offsetWidth > 0 && n.textContent.includes(t))), text);
 
   await page.goto(require('url').pathToFileURL(path.join(__dirname, '..', 'app', 'index.html')).href);
@@ -60,7 +69,18 @@ const step = (s) => console.log('ok  ' + s);
   step('the episode list and the details have a bar too');
 
   mock.seen.e3 = { Played: true, PlaybackPositionTicks: 0 };
-  await page.evaluate(() => S.screens.item('e5')); await wait(700); await key('Enter'); await wait(1200);
+  // The row comes late once, when the controls are up already.
+  await page.evaluate(() => S.screens.item('e5')); await wait(700);
+  await page.route('**/Shows/*/Episodes**', async (r) => { await new Promise((go) => setTimeout(go, 1200)); await r.continue(); });
+  await key('Enter'); await wait(300); await key('ArrowUp'); await wait(300);
+  assert(!(await page.$('.season-row')) && await page.isVisible('.osd:not(.hidden)'));
+  const arriving = await highest(async () => {}, 1800);
+  assert(await page.$('.season-row'));
+  const there = await page.evaluate(() => document.querySelector('.osd-buttons').getBoundingClientRect().top);
+  assert(arriving >= there - 1, 'the row should not be seen on its way down: ' + [arriving, there]);
+  await page.unroute('**/Shows/*/Episodes**');
+  await key('Escape', 2); await wait(700);
+  await key('Enter'); await wait(1200);
   assert(!(await page.isVisible('.season-row')), 'nothing should cover the picture before a key is pressed');
   await key('ArrowUp'); await wait(400);
   const peek = await box('S1:A5');
@@ -93,10 +113,18 @@ const step = (s) => console.log('ok  ' + s);
   await key('Escape'); assert(!(await page.isVisible('.osd:not(.hidden)')) && await page.$('.player'));
   step('Back closes the row first, then the controls');
 
-  await key('ArrowDown', 3); await wait(300);
+  const shownBy = await highest(() => key('ArrowDown'));
+  assert(shownBy >= low - 1 && !(await browsing()), 'Down should only show the controls: ' + [shownBy, low]);
+  await key('ArrowDown', 2); await wait(300);
   assert((await focused()).includes('S1:A5') && (await box('S1:A4')).left >= 60, 'should start at the playing episode again');
   await key('Enter'); await wait(300);
   assert(!(await browsing()) && await page.evaluate(() => S.nav.current().classList.contains('osd-bar')) && await time() > 5, 'choosing the playing episode just closes the row');
+  // Left alone long enough the row goes away, and is not up when the controls come back.
+  await key('ArrowDown', 2); await wait(300); assert(await browsing());
+  await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 16000; }); await wait(1300);
+  assert(!(await page.isVisible('.osd:not(.hidden)')) && !(await browsing()));
+  const back = await highest(() => key('ArrowUp'));
+  assert(back >= low - 1 && await page.evaluate(() => S.nav.current().classList.contains('osd-bar')), 'the controls should come back as they are: ' + [back, low]);
   await key('ArrowDown', 2); await key('ArrowLeft'); await key('Enter'); await wait(1400);
   assert((await page.textContent('.osd-title')).includes('S1:A4') && await time() > 44, 'should resume episode 4: ' + await time());
   const stop = mock.log.filter((r) => r.path === '/Sessions/Playing/Stopped').pop().data;

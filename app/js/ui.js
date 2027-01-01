@@ -271,6 +271,7 @@ S.ui = {
   /*
    * item is the title as Jellyfin gives it, and libraryId its id, if it is there. unsure means that Jellyfin
    * has to be asked how much of it has been watched, and ownBadge that the badge is only used for the watched mark.
+   * picture is the large one that shows behind the title when it is opened.
    */
   card: function (data) {
     var art = S.el('div', { class: 'art' }, [S.el('span', { class: 'art-title', text: data.title })]);
@@ -285,6 +286,7 @@ S.ui = {
     node.art = art;
     node.libraryId = data.libraryId;
     node.ownBadge = data.ownBadge;
+    if (data.picture) node.onFocused = function () { S.background.prepare(data.picture); };
     S.ui.setImage(node, data.image);
     if (data.libraryId && data.unsure) S.ui.askLater(node);
     // A card whose status can change while its details are open gets its new badge on the way back.
@@ -355,19 +357,21 @@ S.ui = {
   jellyfinCard: function (item) {
     var episode = item.Type === 'Episode';
     var progress = S.ui.watched(item);
+    var picture = S.jf.backdropUrl(item);
     return {
       title: episode ? item.SeriesName : item.Name,
       subtitle: episode
         ? S.ui.episodeCode(item) + ' · ' + item.Name
         : String(item.ProductionYear || ''),
       image: S.jf.posterUrl(item),
+      picture: picture,
       badge: S.ui.isWatched(item) ? '✓' : '',
       ownBadge: true,
       progress: progress,
       item: item,
       libraryId: item.Id,
       unsure: item.Type === 'Series' && !progress,
-      open: function () { S.screens.item(item.Id); }
+      open: function () { S.screens.item(item.Id, picture); }
     };
   },
 
@@ -376,16 +380,18 @@ S.ui = {
     var asked = function () { return S.seerr.wasRequested(media.mediaType, media.id) ? S.t('media.requested') : ''; };
     var status = S.seerr.statusLabel(info) || asked();
     var date = media.releaseDate || media.firstAirDate || '';
+    var picture = S.seerr.backdropUrl(media);
     return {
       title: media.title || media.name,
       subtitle: S.t(media.mediaType === 'tv' ? 'common.series' : 'common.movie') + (date ? ' · ' + date.slice(0, 4) : ''),
       image: S.seerr.image(media.posterPath, 'w300'),
+      picture: picture,
       badge: status,
       badgeClass: info && info.status === S.seerr.MEDIA.AVAILABLE ? 'ok' : 'wait',
       newBadge: asked,
       libraryId: info && info.jellyfinMediaId,
       unsure: true,
-      open: function () { S.screens.media(media.mediaType, media.id); }
+      open: function () { S.screens.media(media.mediaType, media.id, picture); }
     };
   }
 };

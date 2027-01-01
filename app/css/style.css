@@ -194,7 +194,7 @@ p { margin-bottom: 20px; line-height: 1.4; }
  * moves up when the user goes down to them.
  */
 .with-season .osd { padding-bottom: 24px; transform: translateY(236px); transition: transform 0.25s, opacity 0.25s, visibility 0s; }
-.with-season .osd.hidden { transition: opacity 0.25s, visibility 0s 0.25s; }
+.with-season .osd.hidden { transition: opacity 0.25s, visibility 0s 0.25s, transform 0s 0.25s; } /* stays in place while it fades */
 .with-season.controls .subtitle { bottom: 350px; }
 .with-season.controls .offer { bottom: 255px; }
 .with-season.browsing .osd { transform: none; }

@@ -267,6 +267,8 @@ S.player = (function () {
         setText(playButton, paused ? '▶ ' + S.t('details.play') : S.t('player.pause'));
         if (season) season.progress(total ? at / total * 100 : 0);
       }
+      // So that the controls come back as they are, and not with the episodes up.
+      if (!visible && browsing()) S.nav.focus(bar);
       osd.classList.toggle('hidden', !visible);
       el.classList.toggle('controls', visible);
       el.classList.toggle('browsing', browsing());
@@ -298,8 +300,11 @@ S.player = (function () {
       saved.then(function () { return S.season.row(item, pickEpisode); }).then(function (row) {
         if (!row || !screen.alive) return;
         season = row;
+        osd.style.transition = 'none'; // it starts below the edge, and must not be seen on its way there
         osd.appendChild(row.el);
         el.classList.add('with-season');
+        osd.getBoundingClientRect();
+        osd.style.transition = '';
         if (isOpen(osd)) row.place();
       }).catch(function () { /* the controls work without it */ });
     }
@@ -539,7 +544,7 @@ S.player = (function () {
       else if (code === K.LEFT || code === K.RIGHT) S.nav.move(inSeason ? season.el : buttons, code);
       else if (code === K.UP) S.nav.focus(inSeason ? playButton : shown && onBar && offered ? offer : bar);
       else if (code === K.DOWN && shown && onBar) S.nav.focus(onOffer ? bar : playButton);
-      else if (code === K.DOWN && season && !inSeason) season.focus();
+      else if (code === K.DOWN && shown && season && !inSeason) season.focus();
       if (screen.alive) showControls(); // another episode may have been chosen
     };
 

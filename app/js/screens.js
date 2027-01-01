@@ -385,7 +385,11 @@ S.screens = (function () {
         part.cards.forEach(function (data) {
           var card = ui.card(data);
           var index = grid.children.length;
-          card.onFocused = function () { if (index > grid.children.length - AHEAD) more(); };
+          var prepare = card.onFocused;
+          card.onFocused = function () {
+            if (prepare) prepare();
+            if (index > grid.children.length - AHEAD) more();
+          };
           grid.appendChild(card);
         });
         if (done && !grid.children.length) grid.appendChild(el('div', { class: 'note', text: emptyText() }));
@@ -458,7 +462,7 @@ S.screens = (function () {
       var button = ui.button(S.t('library.surprise'), function () {
         busy(button, function () {
           return S.jf.surprise(view.Id, S.shelf.query(list)).then(function (item) {
-            if (item) S.screens.item(item.Id);
+            if (item) S.screens.item(item.Id, S.jf.backdropUrl(item));
             else S.app.toast(S.t('library.nothingLeft'));
           });
         });
@@ -714,10 +718,11 @@ S.screens = (function () {
     S.player.open(item, fromStart || !ticks ? 0 : ticks / 10000);
   }
 
-  function itemScreen(id) {
+  /* picture is the one behind it, when that is known already. */
+  function itemScreen(id, picture) {
     var screen = ui.screen();
     var plays = S.player.plays();
-    screen.picture = null;
+    screen.picture = picture || null;
 
     /* kind is given when one of the buttons that mark something was used. The focus then stays on that button. */
     function render(kind) {
@@ -849,9 +854,9 @@ S.screens = (function () {
 
   /* ---------- details for something in Seerr ---------- */
 
-  function mediaScreen(mediaType, tmdbId) {
+  function mediaScreen(mediaType, tmdbId, picture) {
     var screen = ui.screen();
-    screen.picture = null;
+    screen.picture = picture || null;
 
     function render() {
       Promise.all([S.seerr.details(mediaType, tmdbId), S.seerr.country()]).then(function (found) {
@@ -864,7 +869,7 @@ S.screens = (function () {
           tagline: media.tagline,
           meta: S.extras.meta(media, mediaType).concat(S.seerr.statusLabel(info) || []).join('  ·  '),
           overview: media.overview,
-          backdrop: S.seerr.image(media.backdropPath, 'w1280')
+          backdrop: S.seerr.backdropUrl(media)
         });
 
         if (info && info.jellyfinMediaId) {
@@ -1005,7 +1010,7 @@ S.screens = (function () {
         if (S.app.top() === screen) play(item);
       }).catch(S.app.fail);
     },
-    item: function (id) { S.app.push(itemScreen(id)); },
-    media: function (type, id) { S.app.push(mediaScreen(type, id)); }
+    item: function (id, picture) { S.app.push(itemScreen(id, picture)); },
+    media: function (type, id, picture) { S.app.push(mediaScreen(type, id, picture)); }
   };
 })();
