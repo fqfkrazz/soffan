@@ -9,7 +9,7 @@ so please tell how it goes. Soffan has no ties to Jellyfin, Seerr, TMDB or Samsu
 
 ![The home screen, with what has been started and the requests that have arrived](docs/home.png)
 
-*The films in the picture are made up.*
+*The films in the picture, and their posters, are made up.*
 
 ## What it does
 
@@ -23,6 +23,7 @@ so please tell how it goes. Soffan has no ties to Jellyfin, Seerr, TMDB or Samsu
 - The other episodes of the season below the timeline, audio tracks, subtitles and technical information
 - Trailers from YouTube
 - What you have started next to the app's icon on the TV's home screen, on TVs that allow it
+- Pictures from your own library in the background, or a plain one if you prefer that
 - Several languages. It follows the TV, or you choose in the settings
 
 Nothing has to be installed on your server.
@@ -155,7 +156,7 @@ To run the app in a browser, run `npm run texts` first and open `app/index.html`
 | `test/` | Simulated servers and the tests |
 | `bridge/` | For running the bridge on a server |
 
-To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.7.0`.
+To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.8.0`.
 
 ## License
 

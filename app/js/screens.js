@@ -8,6 +8,7 @@ S.screens = (function () {
   function goHome() {
     S.network.stop();
     S.app.reset(home());
+    S.background.start();
   }
 
   function busy(button, promise) {
@@ -111,6 +112,19 @@ S.screens = (function () {
         done();
       });
     });
+  }
+
+  function backgroundButton() {
+    function label() {
+      return S.t('settings.background') + ': ' + S.background.options().filter(function (o) { return o.id === S.background.chosen(); })[0].label;
+    }
+    var button = ui.button(label(), function () {
+      ui.choose(S.t('settings.background'), S.background.options(), S.background.chosen(), function (id) {
+        S.background.choose(id);
+        button.textContent = label();
+      });
+    });
+    return button;
   }
 
   /* Seerr comes on a screen of its own after this one, see seerrSetup. */
@@ -222,6 +236,7 @@ S.screens = (function () {
 
   /* Out of both servers, so that nothing is left for the next one who signs in. */
   function signOut() {
+    S.background.stop();
     return S.seerr.signOut().then(S.jf.signOut).then(function () {
       S.preview.clear();
       S.app.reset(setup());
@@ -931,6 +946,7 @@ S.screens = (function () {
       goHome();
       S.app.push(settings());
     }));
+    screen.body.appendChild(backgroundButton());
     screen.body.appendChild(ui.button(S.t(seerr ? 'seerr.reconnect' : 'seerr.connect'), function () {
       S.app.push(seerrSetup(false));
     }));

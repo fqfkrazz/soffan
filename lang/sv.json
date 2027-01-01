@@ -267,6 +267,9 @@
   },
   "settings": {
     "account": "{{server}}: {{user}} på {{address}}",
+    "background": "Bakgrund",
+    "backgroundLibrary": "Bilder från biblioteket",
+    "backgroundPlain": "Enfärgad",
     "homeScreen": "TV:ns hemskärm: {{status}}",
     "language": "Språk",
     "languageOfTv": "Samma som TV:n ({{language}})",
@@ -286,7 +289,7 @@
     "independent": "Soffan är ett fristående hobbyprojekt utan koppling till Jellyfin, Seerr eller Samsung.",
     "movies": "filmer sedda",
     "news": "Nyheter",
-    "newsBridge": "Bryggan till Seerr finns i appen, så inget behövs på servern",
+    "newsBackground": "Bilder från ditt eget bibliotek i bakgrunden. Stäng av under Inställningar",
     "newsLanguages": "Soffan talar flera språk. Välj under Inställningar",
     "newsLibrary": "Sortera och filtrera biblioteket, eller låt Soffan överraska dig",
     "newsList": "Min lista, och markera som sedd eller osedd",

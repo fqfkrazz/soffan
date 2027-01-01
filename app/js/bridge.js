@@ -91,21 +91,22 @@ S.bridge = (function () {
     ready: ready,
     /* Like S.request, with options.path instead of a url. */
     request: function (seerr, options) {
+      // Whether the call never got to Seerr. Only then is it safe to send something that changes things again.
+      function unsent(error) { return error.status === 0 && error.unsent || error.status === 503 && error.reason === 'closing'; }
       function send() {
-        if (!settings) return Promise.reject(Object.assign(new Error(S.t('error.unreachable')), { status: 0 }));
+        if (!settings) return Promise.reject(Object.assign(new Error(S.t('error.unreachable')), { status: 0, unsent: true }));
         return S.request(Object.assign({ timeout: TIMEOUT }, options, { url: origin() + '/' + settings.key + options.path }));
       }
-      function sendWhenReady(again) {
+      function sendWhenReady(tries) {
         return ready(seerr).then(send).catch(function (error) {
-          if (error.status === 0 && again) return sendWhenReady(false);
+          if (tries > 1 && (unsent(error) || (reads && error.status === 0))) return sendWhenReady(tries - 1);
           throw error;
         });
       }
-      // Something that changes things is sent once only, so the bridge has to be there first.
       var reads = options.method === 'GET';
-      if (!reads || starting || !settings || settings.seerr !== seerr) return sendWhenReady(reads);
+      if (!reads || starting || !settings || settings.seerr !== seerr) return sendWhenReady(2);
       return send().catch(function (error) {
-        if (error.status === 0) return sendWhenReady(true);
+        if (error.status === 0 || unsent(error)) return sendWhenReady(2);
         throw error;
       });
     },

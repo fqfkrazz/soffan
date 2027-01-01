@@ -205,6 +205,7 @@ function forward(seerr, req, res, path) {
  *   key    if given, every path but the trailer page has to start with /key
  *   share  folder with the files for Apps2Samsung, if any
  *   host   a name the bridge is reached by, other than those at home
+ *   closed set to true later on, when nothing more may be passed on
  */
 function create(options) {
   var seerr = parse(options.seerr);
@@ -217,6 +218,7 @@ function create(options) {
       res.writeHead(204, cors(req));
       return res.end();
     }
+    if (options.closed) return refuse(req, res, 503, 'The bridge is closing.', 'closing');
     var path = req.url.split('?')[0];
     var query = req.url.slice(path.length);
     var get = req.method === 'GET';

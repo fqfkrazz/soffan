@@ -9,7 +9,7 @@ provade, så berätta gärna hur det går. Soffan har ingen koppling till Jellyf
 
 ![Startsidan, med det du har börjat se och önskemålen som har kommit](docs/home.png)
 
-*Filmerna på bilden är påhittade.*
+*Filmerna på bilden, och deras affischer, är påhittade.*
 
 ## Det här kan den
 
@@ -22,6 +22,7 @@ provade, så berätta gärna hur det går. Soffan har ingen koppling till Jellyf
 - Säsongens andra avsnitt under tidslinjen, ljudspår, undertexter och teknisk information
 - Trailers från YouTube
 - Det du har börjat se vid appens ikon på TV:ns hemskärm, på TV-apparater som tillåter det
+- Bilder från ditt eget bibliotek i bakgrunden, eller en enfärgad om du hellre vill det
 - Flera språk. Appen följer TV:n, eller så väljer du själv under Inställningar
 
 Inget behöver installeras på din server.

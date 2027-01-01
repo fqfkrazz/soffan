@@ -19,18 +19,24 @@ var BRIDGE_ANSWER = 'soffan.bridge.answer';
 var EXIT_DELAY = 500; // time for the answer to get out
 var EXIT_TRIES = 8; // how many such delays the calls through the bridge get to finish
 var IDLE_MS = 4 * 60 * 1000;
+var LEAVING_MS = 2000; // shorter than the app waits before it asks again
 
-var bridge = null; // { server, port, wanted, busy, usedAt, timer }
+var bridge = null; // { server, options, port, wanted, busy, usedAt, timer }
+var leftAt = 0;
 
 function exit() {
   if (bridge) tell(BRIDGE_ANSWER, 'gone ' + bridge.port);
   stopBridge();
+  leftAt = Date.now();
   tizen.application.getCurrentApplication().exit();
 }
 
+/* A call comes in parts: a question whether the bridge is there, one from the browser, and then the call itself. */
+function inUse() { return !!bridge && (bridge.busy > 0 || Date.now() - bridge.usedAt < EXIT_DELAY); }
+
 function exitSoon(tries) {
   setTimeout(function () {
-    if (bridge && bridge.busy > 0 && tries > 1) exitSoon(tries - 1);
+    if (inUse() && tries > 1) exitSoon(tries - 1);
     else exit();
   }, EXIT_DELAY);
 }
@@ -58,6 +64,7 @@ function showTiles(json) {
 function stopBridge() {
   if (!bridge) return;
   clearInterval(bridge.timer);
+  bridge.options.closed = true; // connections that are open already can still ask
   try { bridge.server.close(); } catch (e) { /* it never got started */ }
   bridge = null;
 }
@@ -65,11 +72,14 @@ function stopBridge() {
 /* wanted is JSON from the app: { port, key, seerr }. */
 function startBridge(wanted) {
   if (bridge && bridge.wanted === wanted) return;
+  // One started now would be gone before it is of use. A time, in case the TV keeps the service after all.
+  if (Date.now() - leftAt < LEAVING_MS) return;
   stopBridge();
   try {
     var options = JSON.parse(wanted);
+    var own = { seerr: options.seerr, key: options.key };
     if (!(options.port > 1023 && options.port < 65536) || !/^[0-9a-f]{32}$/.test(options.key)) throw new Error('bad settings');
-    var mine = { server: require('./bridge.js')({ seerr: options.seerr, key: options.key }), port: options.port, wanted: wanted, busy: 0, usedAt: Date.now() };
+    var mine = { server: require('./bridge.js')(own), options: own, port: options.port, wanted: wanted, busy: 0, usedAt: Date.now() };
     mine.server.on('request', function (req, res) {
       var open = true;
       function done() {

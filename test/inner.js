@@ -23,6 +23,7 @@ const tv = {
         tv.said.push(m);
         if (m.port && tv.page) tv.page.evaluate((x) => { if (window.ports[x.port]) window.ports[x.port]([{ key: 'answer', value: x.text }]); }, m).catch(() => {});
       });
+      mine.on('error', () => {}); // it ended just as it was asked for something
       mine.on('exit', () => { if (tv.service === mine) tv.service = null; });
     }
     tv.service.send(data);
@@ -93,6 +94,18 @@ function fakeTizen(works) {
   const outside = [].concat(...Object.values(os.networkInterfaces())).find((n) => n.family === 'IPv4' && !n.internal);
   if (outside) await assert.rejects(fetch('http://' + outside.address + ':' + port + '/' + key + '/soffan', { signal: AbortSignal.timeout(3000) }), 'must not be open to the network');
   step('only the app gets in: not the network, not other apps, not web pages');
+
+  // New tiles make the service end, but not between the parts of a call.
+  await page.evaluate(() => S.bridge.ready('http://localhost:5055')); // the first tiles may have ended it already
+  const now = tv.settings().pop();
+  tv.launch([{ key: 'soffan.preview', value: [JSON.stringify({ sections: [] })] }]);
+  for (let i = 0; i < 10; i++) {
+    assert.strictEqual((await fetch('http://127.0.0.1:' + now.port + '/' + now.key + '/soffan').catch((e) => e)).status, 200, 'gone while in use, call ' + i);
+    await wait(150);
+  }
+  for (let i = 0; tv.service && i < 40; i++) await wait(100);
+  assert(!tv.service, 'the tiles show only after the service has ended');
+  step('the service waits for the one who uses the bridge, and ends after that');
 
   tv.end(); await wait(200);
   tv.launches.length = tv.said.length = 0;

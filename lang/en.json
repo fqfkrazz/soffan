@@ -267,6 +267,9 @@
   },
   "settings": {
     "account": "{{server}}: {{user}} on {{address}}",
+    "background": "Background",
+    "backgroundLibrary": "Pictures from your library",
+    "backgroundPlain": "Plain",
     "homeScreen": "The TV's home screen: {{status}}",
     "language": "Language",
     "languageOfTv": "Same as the TV ({{language}})",
@@ -286,7 +289,7 @@
     "independent": "Soffan is an independent hobby project with no ties to Jellyfin, Seerr or Samsung.",
     "movies": "movies watched",
     "news": "What's new",
-    "newsBridge": "The bridge to Seerr is in the app, so nothing is needed on the server",
+    "newsBackground": "Pictures from your own library in the background. Turn them off in the settings",
     "newsLanguages": "Soffan speaks several languages. Choose one in the settings",
     "newsLibrary": "Sort and filter the library, or let Soffan surprise you",
     "newsList": "My list, and mark as watched or unwatched",

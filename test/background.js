@@ -1,0 +1,109 @@
+// The picture behind the screens: where it comes from, when it changes, and that it can be turned off.
+const { chromium } = require('playwright');
+const path = require('path');
+const assert = require('assert');
+const mock = require('./mock');
+const step = (s) => console.log('ok  ' + s);
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--disable-web-security', '--autoplay-policy=no-user-gesture-required'] });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, locale: 'sv-SE', userAgent: mock.TV });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // Pictures in one color each, and the worst one there is for reading: white. Or an answer that fails.
+  let broken = false;
+  const asked = [];
+  await page.route('**/Images/Backdrop/**', (r) => {
+    asked.push(r.request().url());
+    return broken ? r.fulfill({ status: 500 }) : r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#fff"/></svg>' });
+  });
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('signedOut')) return;
+    localStorage.setItem('soffan.jellyfin', JSON.stringify({ url: 'http://localhost:8096', token: 'tok', userId: 'u1', userName: 'Testare' }));
+  });
+  await page.clock.install();
+  const wait = (ms) => page.waitForTimeout(ms || 400);
+  const key = async (n, times) => { for (let i = 0; i < (times || 1); i++) { await page.keyboard.press(n); await wait(80); } };
+  const press = async (text) => { await page.evaluate((t) => S.nav.focus([...document.querySelectorAll('.focusable')].find((n) => n.offsetWidth > 0 && n.textContent.includes(t))), text); await key('Enter'); await wait(500); };
+  const pictures = () => page.$$eval('#background img', (n) => n.map((x) => [x.src, getComputedStyle(x).opacity]));
+  const later = async () => { await page.clock.fastForward('03:01'); await wait(1900); };
+  const questions = () => mock.log.filter((r) => r.path === '/Items' && r.query.includes('imageTypes=Backdrop'));
+  const open = async () => { await page.goto(require('url').pathToFileURL(path.join(__dirname, '..', 'app', 'index.html')).href); await wait(3300); };
+  const shot = (name) => page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') });
+
+  await open();
+  let now = await pictures();
+  assert(now.length === 1 && now[0][1] === '0.24', JSON.stringify(now));
+  assert(now[0][0].startsWith('http://localhost:8096/Items/m0/Images/Backdrop/0?maxWidth=1280'), now[0][0]);
+  assert(!/tok|ApiKey/.test(now[0][0].replace('tag=', '')), 'the address of a picture must not carry the token');
+  const q = new URLSearchParams(questions()[0].query);
+  assert.deepStrictEqual(['userId', 'sortBy', 'includeItemTypes'].map((n) => q.get(n)), ['u1', 'Random', 'Movie,Series']);
+  step('a picture from the library, among what the user may see');
+
+  // The contrast of the small texts on white, as the eye gets it. 4.5 is the limit for ordinary text.
+  const contrast = await page.evaluate(() => {
+    const light = (c) => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const rgb = (s) => s.match(/\d+/g).slice(0, 3).map(Number);
+    const under = rgb(getComputedStyle(document.body).backgroundColor).map((v) => v + (255 - v) * 0.24);
+    return ['.card-sub', '.clock', '.card-title'].map((s) => (light(rgb(getComputedStyle(document.querySelector(s)).color)) + 0.05) / (light(under) + 0.05));
+  });
+  assert(contrast.every((c) => c >= 4.5), contrast.join());
+  await shot('60-background-white');
+  step('the texts can be read on a white picture too');
+
+  await later();
+  now = await pictures();
+  assert(now.length === 1 && now[0][1] === '0.24' && now[0][0].includes('/m1/'), JSON.stringify(now));
+  assert.strictEqual(questions().length, 1, 'the next picture needs no new question');
+  step('the picture changes, and the old one is taken away');
+
+  await page.evaluate(() => S.screens.item('m2')); await wait(700);
+  assert.strictEqual(await page.$eval('.screen:not(.hidden)', (n) => getComputedStyle(n).backgroundColor), 'rgb(16, 18, 26)');
+  await key('Enter'); await wait(900);
+  assert(await page.evaluate(() => document.body.classList.contains('playing')));
+  assert(!(await page.isVisible('#background')), 'nothing may be in front of the video');
+  const before = asked.length;
+  await later();
+  assert.strictEqual(asked.length, before, 'no pictures are fetched while something plays');
+  await key('Escape', 2); await wait(600);
+  assert(!(await page.evaluate(() => document.body.classList.contains('playing'))));
+  await key('Escape'); await wait(500);
+  assert(await page.isVisible('#background'));
+  step('a title shows its own picture, and the video has none in front of it');
+
+  broken = true;
+  await later();
+  assert((await pictures())[0][0].includes('/m1/'), 'the old picture stays when the new ones cannot be fetched');
+  assert(!(await page.isVisible('#toast')));
+  broken = false;
+  await later();
+  assert.strictEqual(questions().length, 2);
+  assert.strictEqual((await pictures()).length, 1);
+  step('pictures that cannot be fetched are passed over in silence');
+
+  await press('Inställningar');
+  await press('Bakgrund: Bilder från biblioteket');
+  await press('Enfärgad');
+  assert.deepStrictEqual(await pictures(), []);
+  assert.strictEqual(await page.evaluate(() => S.nav.current().textContent), 'Bakgrund: Enfärgad');
+  await later();
+  assert.deepStrictEqual(await pictures(), []);
+  await open();
+  assert.deepStrictEqual(await pictures(), []);
+  assert.strictEqual(questions().length, 2, 'nothing is asked for when it is off');
+  await press('Inställningar'); await press('Bakgrund: Enfärgad'); await press('Bilder från biblioteket'); await wait(1900);
+  assert.strictEqual((await pictures()).length, 1);
+  await shot('61-background-settings');
+  step('it can be turned off and on, and the app remembers it');
+
+  await page.evaluate(() => sessionStorage.setItem('signedOut', '1'));
+  await press('Logga ut'); await wait(500);
+  assert.deepStrictEqual(await pictures(), []);
+  await later();
+  assert.deepStrictEqual(await pictures(), []);
+  step('nothing is left of it after signing out');
+
+  assert.deepStrictEqual(errors, []);
+  console.log('ALL PASSED');
+  await browser.close(); mock.close();
+})().catch((e) => { console.error('FAIL', e.stack.split('\n').slice(0, 12).join('\n')); process.exit(1); });

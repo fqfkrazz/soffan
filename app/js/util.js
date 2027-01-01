@@ -4,7 +4,7 @@
 var S = window.S || {};
 window.S = S;
 
-S.VERSION = '0.7.0';
+S.VERSION = '0.8.0';
 
 /* Builds elements. Server data only ever goes in as text, never as HTML. */
 S.el = function (tag, props, children) {
