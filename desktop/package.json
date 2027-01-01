@@ -23,6 +23,7 @@
     "copyright": "GPL-3.0-only",
     "asar": true,
     "npmRebuild": false,
+    "toolsets": { "appimage": "1.0.3" },
     "electronLanguages": ["en-US", "sv"],
     "directories": { "output": "dist" },
     "files": [

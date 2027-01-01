@@ -77,7 +77,8 @@ jobs:
           app=io.github.fqfkrazz.soffan
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner"
           # A key for this run only, as Android refuses what is not signed.
-          "$apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android --out "$RUNNER_TEMP/release.apk" android/Soffan-*-GoogleTV-unsigned.apk
+          "$JAVA_HOME_17_X64/bin/keytool" -genkeypair -keystore "$RUNNER_TEMP/once.p12" -storepass only-once -alias once -keyalg EC -groupname secp256r1 -dname CN=once
+          "$apksigner" sign --ks "$RUNNER_TEMP/once.p12" --ks-pass pass:only-once --out "$RUNNER_TEMP/release.apk" android/Soffan-*-GoogleTV-unsigned.apk
           adb uninstall "$app"
           adb install "$RUNNER_TEMP/release.apk"
           if adb shell run-as "$app" id; then echo 'It can be debugged.'; exit 1; fi

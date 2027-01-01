@@ -64,7 +64,8 @@ Inget behöver installeras på din server.
   kräver ingen administratör. Filen är inte signerad, så Windows varnar för en okänd utgivare: välj **Mer information** och
   **Kör ändå**. Gör det bara med en fil härifrån.
 - **Ubuntu och Debian:** hämta `Soffan-…-Linux.deb` och installera med `sudo apt install ./Soffan-…-Linux.deb`.
-- **Annan Linux:** hämta `Soffan-…-Linux.AppImage`, tillåt att filen körs som program och öppna den.
+- **Annan Linux:** hämta `Soffan-…-Linux.AppImage`, tillåt att filen körs som program och öppna den. Den startar inte där
+  systemet nekar den en skyddad miljö (sandbox), som i Ubuntu.
 
 Musen fungerar som du väntar dig: klicka för att välja, högerknappen går tillbaka och dubbelklick ger helskärm. Pilarna, Enter
 och Esc fungerar som på en fjärrkontroll, och mellanslag pausar.

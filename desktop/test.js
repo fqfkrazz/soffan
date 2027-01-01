@@ -203,7 +203,7 @@ let last = null; // tells what was on the screen when something went wrong
 
   const paused = () => page.evaluate(() => document.querySelector('video').paused);
   await mouse.move(640, 300); await mouse.move(645, 300); await wait(400);
-  assert(await page.isVisible('.osd'), 'the controls come with the mouse');
+  assert(await page.isVisible('.osd:not(.hidden)'), 'the controls come with the mouse');
   await mouse.click(645, 300); await wait(300);
   assert(await paused(), 'a click on the picture pauses');
   await shot('5-player');

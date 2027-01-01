@@ -5,7 +5,7 @@
  * the files of the app itself, and all it can ask of the computer is what preload.js lists.
  */
 'use strict';
-const { app, BrowserWindow, Menu, ipcMain, protocol, screen, session } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, screen, session } = require('electron');
 const dgram = require('dgram');
 const fs = require('fs');
 const http = require('http');
@@ -194,7 +194,22 @@ function open() {
   win.loadURL(ORIGIN + '/index.html');
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+/*
+ * An AppImage is started without the sandbox where the system does not allow it one, as in Ubuntu. Soffan shows what
+ * comes from servers and has to be shut in, so then it says why and leaves.
+ */
+function refuse() {
+  const script = fs.readFileSync(path.join(FILES, 'js', 'languages.js'), 'utf8');
+  const all = JSON.parse(script.slice(script.indexOf('{'), script.lastIndexOf('}') + 1));
+  const own = all[app.getLocale()] || all[app.getLocale().split('-')[0]] || all.en;
+  const text = (language) => language.texts['desktop.notShutIn'];
+  console.error('Soffan: ' + text(all.en));
+  dialog.showErrorBox('Soffan', text(own) || text(all.en));
+  app.exit(1);
+}
+
+if (process.argv.includes('--no-sandbox')) app.whenReady().then(refuse);
+else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
     if (!win) return;

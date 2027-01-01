@@ -47,8 +47,16 @@ jobs:
       - name: Try the AppImage
         if: runner.os == 'Linux' && !cancelled()
         run: |
-          chmod +x dist/*.AppImage
-          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a node test.js "$(ls dist/*.AppImage)"
+          image="$(ls "$PWD"/dist/*.AppImage)"
+          chmod +x "$image"
+          sudo apt-get install -q -y fuse3
+          # Ubuntu does not allow it a sandbox, and then it must not open anything.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+          timeout 20 xvfb-run -a "$image" > refused.log 2>&1 || true
+          grep 'Soffan: This system' refused.log
+          # Others do.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a node test.js "$image"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: "!cancelled()"
