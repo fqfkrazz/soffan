@@ -41,8 +41,8 @@ Inget behöver installeras på din server.
 
 1. På TV:n: öppna **Apps**, skriv `12345` med fjärrkontrollen, slå på **Developer mode** och skriv datorns IP-adress.
    Starta om TV:n.
-2. I Apps2Samsung: öppna **Settings > Installing > Your sources** och lägg till adressen till den här sidan på GitHub.
-   Då syns Soffan i katalogen. Du kan också hämta `Soffan.wgt` från den senaste versionen och installera den filen.
+2. I Apps2Samsung: välj din TV, leta upp **Soffan** i katalogen och installera. Du kan också hämta `Soffan.wgt` från den
+   senaste versionen och installera den filen.
 3. Spara en kopia av certifikatet som Apps2Samsung gör. Nya versioner måste signeras med samma, annars får du
    avinstallera appen först.
 

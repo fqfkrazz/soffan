@@ -43,8 +43,8 @@ Nothing has to be installed on your server.
 
 1. On the TV: open **Apps**, type `12345` on the remote, turn on **Developer mode** and enter the computer's IP
    address. Restart the TV.
-2. In Apps2Samsung: open **Settings > Installing > Your sources** and add the address of this page on GitHub. Soffan
-   then shows up in the catalog. You can also download `Soffan.wgt` from the latest release and install that file.
+2. In Apps2Samsung: choose your TV, find **Soffan** in the catalog and install it. You can also download `Soffan.wgt` from
+   the latest release and install that file.
 3. Keep a copy of the certificate that Apps2Samsung makes. Updates have to be signed with the same one, otherwise the
    app has to be uninstalled first.
 
