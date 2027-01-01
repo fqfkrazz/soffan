@@ -96,7 +96,7 @@ S.extras = (function () {
     /* Adds the rest to a page that has its title, description and buttons. parts is from detailLayout in screens.js. */
     add: function (screen, media, mediaType, country, parts) {
       var box = whereBox(media, country);
-      var line = el('div', { class: 'ratings' }, [media.voteAverage && rating(S.icon('star'), media.voteAverage.toFixed(1), 'TMDB')]);
+      var line = el('div', { class: 'ratings' }, [media.voteAverage > 0 && rating(S.icon('star'), media.voteAverage.toFixed(1), 'TMDB')]);
       screen.body.classList.add('titled');
       screen.body.insertBefore(line, parts.meta.nextSibling);
       if (box) screen.body.insertBefore(box, screen.body.firstChild);

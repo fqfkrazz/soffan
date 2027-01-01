@@ -4,9 +4,12 @@
 var S = window.S || {};
 window.S = S;
 
-S.VERSION = '0.10.1';
+S.VERSION = '0.10.2';
 
-/* Builds elements. Server data only ever goes in as text, never as HTML. */
+/*
+ * Builds elements. Server data only ever goes in as text, never as HTML. Children that are empty are left out,
+ * also 0, which is what "how many && element" gives when there are none.
+ */
 S.el = function (tag, props, children) {
   var node = document.createElement(tag);
   Object.keys(props || {}).forEach(function (key) {
@@ -18,7 +21,7 @@ S.el = function (tag, props, children) {
     else node.setAttribute(key, value);
   });
   [].concat(children || []).forEach(function (child) {
-    if (child === null || child === undefined || child === false) return;
+    if (!child) return;
     node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
   });
   return node;

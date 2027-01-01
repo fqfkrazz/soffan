@@ -886,10 +886,13 @@ S.screens = (function () {
           }, 'primary');
           parts.actions.appendChild(button);
         }
-        if (!parts.actions.children.length && mediaType !== 'tv') {
-          parts.actions.appendChild(ui.button(S.t('request.already'), function () { S.app.pop(); }));
+        if (!parts.actions.children.length) { // there has to be something that can have the focus
+          var none = mediaType === 'tv' && !(media.seasons || []).some(function (season) { return season.seasonNumber > 0; });
+          parts.actions.appendChild(ui.button(S.t(none ? 'request.noSeasons' : 'request.already'), function () { S.app.pop(); }));
         }
-        S.extras.add(screen, media, mediaType, found[1], parts);
+        try { S.extras.add(screen, media, mediaType, found[1], parts); } catch (e) {
+          console.error('Soffan: ' + e.message); // the title can still be requested
+        }
         S.app.ensureFocus(screen);
         trailerButton(screen, media.title || media.name, parts.actions, function () {
           return S.seerr.trailers(mediaType, media.id, media);

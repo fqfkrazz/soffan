@@ -75,6 +75,11 @@ const seerrMovies = [tmdbMovie(900, 'Kometen', { watchProviders: [{ iso_3166_1: 
   productionCompanies: [{ name: 'Bolaget' }], productionCountries: [{ iso_3166_1: 'SE', name: 'Sweden' }, { iso_3166_1: 'DK', name: 'Denmark' }], collection: { name: 'Himlen-samlingen' },
   releases: { results: [{ iso_3166_1: 'US', release_dates: [{ type: 3, certification: 'PG-13', release_date: '2025-02-01T00:00:00.000Z' }] }, { iso_3166_1: 'SE', release_dates: [{ type: 1, certification: '', release_date: '2025-01-01T00:00:00.000Z' }, { type: 3, certification: '11', release_date: '2025-04-05T00:00:00.000Z' }] }] },
   relatedVideos: [video('vimeo123', 'Trailer', 'Vimeo'), video('teaser00001', 'Teaser'), video('blocked0001', 'Trailer')] }), tmdbMovie(901, 'Saltvind', { watchProviders: [{ iso_3166_1: 'US', flatrate: [service('Stars')], buy: [] }] }), tmdbMovie(100, 'Nordljuset', { mediaInfo: { status: 5, jellyfinMediaId: 'm0' } }), tmdbMovie(902, 'Lyktan', { mediaInfo: { status: 3 } })];
+// What is not known is 0, empty or null, not left out.
+const notOutYet = tmdbMovie(950, 'Inte klar', { releaseDate: '2027-12-17', backdropPath: null, overview: '', voteAverage: 0, voteCount: 0, runtime: 0, budget: 0, revenue: 0, tagline: '', homepage: '',
+  originalTitle: 'Inte klar', genres: [], credits: { cast: [], crew: [] }, productionCompanies: [], productionCountries: [], releases: { results: [] }, collection: null, keywords: [], relatedVideos: [], watchProviders: [] });
+const seriesNotOutYet = { id: 951, mediaType: 'tv', name: 'Serien som dröjer', firstAirDate: '', overview: '', voteAverage: 0, seasons: [], genres: [], createdBy: [], networks: [], relatedVideos: [], watchProviders: [],
+  nextEpisodeToAir: null, credits: { cast: [], crew: [] }, contentRatings: { results: [] }, episodeRunTime: [], inProduction: true };
 const seerrTv = { id: 500, mediaType: 'tv', name: 'Stationen', firstAirDate: '2021-01-01', posterPath: '/s.jpg', overview: 'En påhittad serie.', relatedVideos: [video('stationen01', 'Trailer')],
   watchProviders: [{ iso_3166_1: 'SE', flatrate: [service('Strömmen')], buy: [] }],
   createdBy: [{ name: 'Ulla Upphov' }], networks: [{ name: 'Kanal Ett' }], inProduction: false, lastAirDate: '2023-05-01', originalName: 'Stationen',
@@ -183,7 +188,7 @@ const seerr = http.createServer(async (req, res) => {
   if (p === '/search') return send(res, 200, { results: seerrMovies.concat([{ id: 1, mediaType: 'person', name: 'Någon' }]) });
   let m;
   if ((m = p.match(/^\/movie\/(\d+)$/))) {
-    let found = seerrMovies.find((x) => x.id === +m[1]) || tmdbMovie(+m[1], 'Action ' + (m[1] - 2000));
+    let found = seerrMovies.concat(notOutYet).find((x) => x.id === +m[1]) || tmdbMovie(+m[1], 'Action ' + (m[1] - 2000));
     // This one has an English trailer only.
     if (found.id === 901 && url.searchParams.get('language') === 'en') found = Object.assign({ relatedVideos: [video('english0001', 'Trailer')] }, found);
     const asked = requests.some((r) => r.media.tmdbId === +m[1]);
@@ -194,6 +199,7 @@ const seerr = http.createServer(async (req, res) => {
   if (p === '/tv/500/ratings') return send(res, 200, { criticsScore: 81 });
   if (p === '/movie/900/recommendations') return url.searchParams.get('page') === '1' ? send(res, 200, { results: seerrMovies.slice(1).map((x) => Object.assign({}, x, { mediaType: undefined })) }) : send(res, 500, {});
   if (p === '/tv/500') return send(res, 200, seerrTv);
+  if (p === '/tv/951') return send(res, 200, seriesNotOutYet);
   if (p === '/request' && req.method === 'POST') {
     requests.push({ id: requests.length + 1, status: 1, media: { tmdbId: data.mediaId, mediaType: data.mediaType } });
     if (data.mediaType === 'tv') seerrTv.mediaInfo.requests.push({ status: 1, seasons: data.seasons.map((n) => ({ seasonNumber: n })) });

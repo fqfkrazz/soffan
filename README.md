@@ -165,7 +165,7 @@ To run the app in a browser, run `npm run texts` first and open `app/index.html`
 | `test/` | Simulated servers and the tests |
 | `bridge/` | For running the bridge on a server |
 
-To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.10.1`.
+To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.10.2`.
 
 ## License
 

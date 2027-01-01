@@ -174,6 +174,7 @@
     "failed": "Misslyckades",
     "moreSeasons": "Önska fler säsonger",
     "none": "Du har inte önskat något än.",
+    "noSeasons": "Inga säsonger än",
     "season_one": "Säsong {{number}} ({{count}} avsnitt)",
     "season_other": "Säsong {{number}} ({{count}} avsnitt)",
     "seasonAvailable": "tillgänglig",
