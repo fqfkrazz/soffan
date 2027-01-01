@@ -7,6 +7,10 @@ Jellyfin (titta) och Seerr (önska) i samma app för Samsung-TV.
 **Status:** ett hobbyprojekt, gjort för och provat på en Samsung S95B (2022, Tizen 6.5). Andra modeller är inte
 provade, så berätta gärna hur det går. Soffan har ingen koppling till Jellyfin, Seerr, TMDB eller Samsung.
 
+![Startsidan, med det du har börjat se och önskemålen som har kommit](docs/home.png)
+
+*Filmerna på bilden är påhittade.*
+
 ## Det här kan den
 
 - Letar upp Jellyfin och Seerr på hemnätet, och loggar in i båda med ditt Jellyfin-konto

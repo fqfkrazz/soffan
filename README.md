@@ -7,6 +7,10 @@ Jellyfin (watch) and Seerr (request) in one app for Samsung TVs. *Soffan* is Swe
 **Status:** a hobby project, made for and tried on a Samsung S95B (2022, Tizen 6.5). Other models have not been tried,
 so please tell how it goes. Soffan has no ties to Jellyfin, Seerr, TMDB or Samsung.
 
+![The home screen, with what has been started and the requests that have arrived](docs/home.png)
+
+*The films in the picture are made up.*
+
 ## What it does
 
 - Finds Jellyfin and Seerr on the home network, and signs in to both with your Jellyfin account
