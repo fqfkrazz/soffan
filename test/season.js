@@ -89,8 +89,8 @@ const step = (s) => console.log('ok  ' + s);
   assert((await focused()).includes('S1:A10') && await page.evaluate(() => S.nav.current().getBoundingClientRect().right <= 1920 && !!S.nav.current().querySelector('img')));
   await wait(5600); assert(await browsing(), 'should not disappear while the user is choosing');
   await key('Escape'); await wait(300);
-  assert(!(await browsing()) && await page.isVisible('.osd') && (await focused()) === 'Pausa');
-  await key('Escape'); assert(!(await page.isVisible('.osd')) && await page.$('.player'));
+  assert(!(await browsing()) && await page.isVisible('.osd:not(.hidden)') && (await focused()) === 'Pausa');
+  await key('Escape'); assert(!(await page.isVisible('.osd:not(.hidden)')) && await page.$('.player'));
   step('Back closes the row first, then the controls');
 
   await key('ArrowDown', 3); await wait(300);

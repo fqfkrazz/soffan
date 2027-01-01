@@ -19,7 +19,7 @@ const step = (s) => console.log('ok  ' + s);
   const focused = () => page.evaluate(() => S.nav.current() && S.nav.current().textContent);
   const time = () => page.evaluate(() => document.querySelector('video').currentTime);
   const jump = async (seconds) => { await page.evaluate((s) => { document.querySelector('video').currentTime = s; }, seconds); await wait(700); };
-  const offer = async () => (await page.isVisible('.offer') ? page.textContent('.offer') : null);
+  const offer = async () => (await page.isVisible('.offer:not(.hidden)') ? page.textContent('.offer') : null);
   const row = (title) => page.evaluate((t) => {
     const found = [...document.querySelectorAll('.row:not(.hidden)')].find((r) => r.querySelector('h2').textContent === t);
     return found ? [...found.querySelectorAll('.card')].map((c) => c.querySelector('.card-title').textContent + ' | ' + c.querySelector('.card-sub').textContent) : null;
@@ -38,11 +38,11 @@ const step = (s) => console.log('ok  ' + s);
   // Episode 1: parts marked by a plugin on the server.
   await page.evaluate(() => S.screens.item('e1')); await wait(700); await key('Enter'); await wait(900);
   assert.strictEqual(await offer(), 'Hoppa över återblicken');
-  assert(!(await page.isVisible('.osd')) && (await focused()) === 'Hoppa över återblicken');
+  assert(!(await page.isVisible('.osd:not(.hidden)')) && (await focused()) === 'Hoppa över återblicken');
   await shot('17-recap');
   await key('Enter'); await wait(300);
   assert(await time() >= 9.9 && await time() < 12, 'should land after the recap: ' + await time());
-  assert(!(await page.isVisible('.osd')), 'the timeline must stay away');
+  assert(!(await page.isVisible('.osd:not(.hidden)')), 'the timeline must stay away');
   step('OK skips the recap');
 
   await jump(13);
@@ -57,7 +57,7 @@ const step = (s) => console.log('ok  ' + s);
   await jump(5); await jump(13);
   assert.strictEqual(await offer(), 'Hoppa över introt', 'should be offered again after going back');
   await key('ArrowUp');
-  assert(await page.isVisible('.osd') && await page.evaluate(() => S.nav.current().classList.contains('osd-bar')));
+  assert(await page.isVisible('.osd:not(.hidden)') && await page.evaluate(() => S.nav.current().classList.contains('osd-bar')));
   await key('ArrowUp'); assert.strictEqual(await focused(), 'Hoppa över introt');
   await shot('18-intro-controls');
   await key('ArrowDown'); assert(await page.evaluate(() => S.nav.current().classList.contains('osd-bar')));

@@ -65,7 +65,8 @@ Nothing has to be installed on your server.
   administrator. The file is not signed, so Windows warns about an unknown publisher: choose **More info** and **Run anyway**.
   Only do so with a file from the releases here.
 - **Ubuntu and Debian:** download `Soffan-…-Linux.deb` and install it with `sudo apt install ./Soffan-…-Linux.deb`.
-- **Other Linux:** download `Soffan-…-Linux.AppImage`, allow it to be run as a program, and open it.
+- **Other Linux:** download `Soffan-…-Linux.AppImage`, allow it to be run as a program, and open it. It does not start where
+  the system refuses it a sandbox, as Ubuntu does.
 
 The mouse does what you expect: click to choose, the right button goes back, and a double click gives full screen. The
 arrows, Enter and Esc work as on a remote control, and the space bar pauses.
@@ -196,6 +197,8 @@ The program for computers is built with `npm install` and `npm run build` in `de
 What differs between them goes through `app/js/host.js`.
 
 To release a version: change it in `app/config.xml`, `app/js/util.js` and `desktop/package.json`, and push a tag such as `v0.10.2`.
+The app for Google TV is built unsigned there. Its key is never on GitHub: the owner signs the file with `apksigner` on a
+computer of their own, and adds it to the release. Android only takes an update that has the same key as before.
 
 ## License
 

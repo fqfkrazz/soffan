@@ -28,6 +28,15 @@ S.app = (function () {
     }
   }
 
+  /*
+   * The picture of a title goes behind its screen. screen.picture is null until it is known, and then what is there
+   * stays, as it does for what covers everything anyway. Screens without the property have the ordinary background.
+   */
+  function setScene() {
+    var screen = stack.filter(function (s) { return !s.overlay; }).pop();
+    if (screen && screen.picture !== null) S.background.title(screen.picture || '');
+  }
+
   function destroy(screen) {
     screen.alive = false;
     if (screen.onDestroy) screen.onDestroy();
@@ -44,15 +53,21 @@ S.app = (function () {
       host().appendChild(screen.el);
       S.nav.first(screen.el);
       if (screen.onShow) screen.onShow();
+      setScene();
     },
     pop: function () {
       if (stack.length < 2) return;
       destroy(stack.pop());
       show(top());
+      setScene();
     },
     reset: function (screen) {
       while (stack.length) destroy(stack.pop());
       this.push(screen);
+    },
+    setPicture: function (screen, url) {
+      screen.picture = url || '';
+      setScene();
     },
     /*
      * Called as content arrives. Until a key is pressed the focus follows the topmost item,
@@ -89,6 +104,21 @@ S.ui = {
     return S.el('div', { class: 'button focusable ' + (extra || ''), text: label, onSelect: onSelect });
   },
 
+  /* Lets what has just been added fade in. Not for what the user has seen already. */
+  arrive: function (node) {
+    node.classList.add('arriving');
+    setTimeout(function () { node.classList.remove('arriving'); }, 400); // a little longer than in the style sheet
+    return node;
+  },
+
+  /* A picture that fades in when it has loaded. */
+  image: function (url) {
+    var image = S.el('img', { class: 'loading', alt: '' });
+    image.onload = function () { image.classList.add('loaded'); };
+    image.src = url;
+    return image;
+  },
+
   /* Fills a side menu with options { id, label } and puts the focus on the active one. */
   options: function (menu, title, options, active, onPick) {
     S.clear(menu).appendChild(S.el('h3', { text: title }));
@@ -105,7 +135,7 @@ S.ui = {
   /* Lets the user pick one option in a side menu on top of the screen. */
   choose: function (title, options, active, onPick) {
     var menu = S.el('div', { class: 'menu scroll-y' });
-    S.app.push({ el: S.el('div', { class: 'screen' }, [menu]), body: menu, overlay: true });
+    S.app.push({ el: S.el('div', { class: 'screen overlay' }, [menu]), body: menu, overlay: true });
     S.ui.options(menu, title, options, active, function (id) {
       S.app.pop();
       if (id !== active) onPick(id);
@@ -184,7 +214,7 @@ S.ui = {
   },
 
   setImage: function (card, url) {
-    if (url) card.art.insertBefore(S.el('img', { src: url, alt: '' }), card.art.children[1] || null);
+    if (url) card.art.insertBefore(S.ui.image(url), card.art.children[1] || null);
   },
 
   /*
@@ -284,6 +314,7 @@ S.ui = {
       var place = [].indexOf.call(track.children, onTop ? S.nav.current() : screen.lastFocus);
       var held = shown && shown[place];
       S.clear(track);
+      if (!shown) S.ui.arrive(track);
       shown = items;
       row.classList.toggle('hidden', !items.length);
       if (items.length) {

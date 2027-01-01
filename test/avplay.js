@@ -77,7 +77,7 @@ function fakeTv() {
   assert(info.includes('HEVC · 3840 × 1600 · 23,5 Mbit/s') && info.includes('AAC · 6 kanaler · 384 kbit/s') && !info.includes('tok'), info);
   step('the information box shows what the TV is decoding');
   await key('Escape'); await key('Escape');
-  assert(await page.$('.player') && !(await page.isVisible('.osd')));
+  assert(await page.$('.player') && !(await page.isVisible('.osd:not(.hidden)')));
   await key('Escape'); await wait();
   c = await calls();
   assert(c.includes('stop') && c.includes('close'));

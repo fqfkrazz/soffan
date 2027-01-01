@@ -20,7 +20,7 @@ S.trailer = (function () {
       S.el('div', { class: 'osd-hint', text: S.t('trailer.keys') })
     ]);
     var el = S.el('div', { class: 'screen trailer' }, [spinner, osd]);
-    var screen = { el: el, body: el };
+    var screen = { el: el, body: el, picture: null };
 
     function close(message) {
       if (!screen.alive) return;

@@ -14,7 +14,7 @@ process.on('exit', () => { bridge.kill(); fs.rmSync(folder, { recursive: true, f
 const step = (s) => console.log('ok  ' + s);
 
 // Keys put together while the app runs: the start of each, and where the rest comes from.
-const DYNAMIC = ['sort.', 'filter.', 'language.', 'reason.', 'list.', 'homeScreen.', 'request.', 'about.news', 'network.'];
+const DYNAMIC = ['sort.', 'filter.', 'language.', 'reason.', 'list.', 'homeScreen.', 'request.', 'about.news', 'network.', 'desktop.'];
 
 function files() {
   const { problems } = build.readLanguages(path.join(ROOT, 'lang'));

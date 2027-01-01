@@ -14,7 +14,7 @@ S.nav = (function () {
 
   function focusables(root) {
     return [].filter.call(root.querySelectorAll('.focusable'), function (el) {
-      return el.offsetWidth > 0 && el.offsetHeight > 0;
+      return el.offsetWidth > 0 && el.offsetHeight > 0 && !el.closest('.hidden'); // what is hidden may still be fading
     });
   }
 

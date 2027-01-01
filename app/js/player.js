@@ -65,7 +65,7 @@ S.player = (function () {
     var info = S.el('div', { class: 'info hidden' });
     var upNext = S.el('div', { class: 'up-next hidden' });
     var el = S.el('div', { class: 'screen player' }, [spinner, subtitle, info, osd, offer, menu, upNext]);
-    var screen = { el: el, body: el };
+    var screen = { el: el, body: el, picture: null };
 
     var events = {
       buffering: function (on) { spinner.classList.toggle('hidden', !on); },

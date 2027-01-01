@@ -66,7 +66,7 @@ function call(host, options, body) {
   const press = async (text) => { await page.evaluate((t) => S.nav.focus([...document.querySelectorAll('.focusable')].find((n) => n.offsetWidth > 0 && n.textContent.includes(t))), text); await key('Enter'); await wait(300); };
   const open = async () => { await page.goto(require('url').pathToFileURL(path.join(__dirname, '..', 'app', 'index.html')).href); await wait(1500); };
   const shot = (name) => page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') });
-  const behind = () => page.$$eval('#background > *', (n) => n.map((x) => ({ tag: x.tagName, fit: getComputedStyle(x).objectFit, show: Number(x.style.opacity), look: x.style.background, src: (x.src || '').slice(0, 30) })));
+  const behind = () => page.$$eval('#background > *', (n) => n.filter((x) => x.style.opacity !== '0').map((x) => ({ tag: x.tagName, fit: getComputedStyle(x).objectFit, show: Number(x.style.opacity), look: x.style.background, src: (x.src || '').slice(0, 30) })));
   const screen = () => page.textContent('.screen:not(.hidden)');
   const service = async (there) => { for (let i = 0; !!tv.service !== there && i < 60; i++) await wait(100); return !!tv.service; };
   // The contrast of the small grey texts with what is behind them. 4.5 is the limit for ordinary text.
@@ -165,7 +165,7 @@ function call(host, options, body) {
   assert(now.length === 1 && now[0].src.startsWith('data:image/jpeg;base64,') && now[0].fit === 'cover', JSON.stringify(now));
   assert(now[0].show >= 0.24 && now[0].show < 0.26, 'a white picture has to be dim: ' + now[0].show);
   assert.deepStrictEqual(await page.evaluate(() => { const i = document.querySelector('#background img'); return [i.naturalWidth, i.naturalHeight]; }), [2560, 1920]);
-  assert(!(await page.isVisible('#toast')));
+  assert(!(await page.isVisible('#toast:not(.hidden)')));
   await shot('73-own-picture');
   assert.strictEqual(await service(false), false, 'the service leaves when the picture is here');
   assert.strictEqual(await call(IP, {}), 'ECONNREFUSED');
@@ -183,7 +183,7 @@ function call(host, options, body) {
     const c = document.createElement('canvas'); c.width = 640; c.height = 360;
     const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, 640, 360);
     S.background.setPicture(c.toDataURL('image/jpeg', 0.9));
-    setTimeout(() => resolve(Number(document.querySelector('#background img').style.opacity)), 400);
+    setTimeout(() => resolve(Number([...document.querySelectorAll('#background img')].pop().style.opacity)), 400);
   }), color);
   const mixed = (c, share) => [16, 18, 26].map((v, i) => v + (c[i] - v) * share);
   for (const [color, parts, least, most] of [['rgb(20,30,40)', [20, 30, 40], 0.59, 0.61], ['rgb(120,130,140)', [120, 130, 140], 0.3, 0.6], ['rgb(255,255,255)', [255, 255, 255], 0.24, 0.24]]) {

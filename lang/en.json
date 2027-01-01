@@ -353,10 +353,10 @@
     "musicOff": "Stop the music",
     "musicOn": "Play the anthem",
     "news": "What's new",
-    "newsArrange": "Your own order on the home page and in the menu. See Settings",
     "newsBackground": "A background of your own: your colors, your picture or your library",
     "newsEverywhere": "Soffan is now for Google TV, Windows and Linux too",
     "newsHidden": "Something is hiding in the sofa …",
+    "newsSoft": "Softer changes between pages, pictures and backgrounds",
     "newsWhere": "Where to stream or buy, the cast, ratings and similar titles. Look in Discover",
     "requests": "requests sent",
     "since": "On this device since {{date}}",
@@ -400,5 +400,8 @@
   },
   "pointer": {
     "fullScreen": "Full screen (F11)"
+  },
+  "desktop": {
+    "notShutIn": "This system does not let the AppImage shut itself in, so Soffan does not start. In Ubuntu and Debian, install the .deb file instead."
   }
 }

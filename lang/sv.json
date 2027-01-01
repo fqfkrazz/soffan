@@ -353,10 +353,10 @@
     "musicOff": "Stäng av musiken",
     "musicOn": "Spela nationalsången",
     "news": "Nyheter",
-    "newsArrange": "Egen ordning på startsidan och i menyn. Se Inställningar",
     "newsBackground": "Egen bakgrund: dina färger, din bild eller ditt bibliotek",
     "newsEverywhere": "Soffan finns nu även för Google TV, Windows och Linux",
     "newsHidden": "Något gömmer sig i soffan …",
+    "newsSoft": "Mjukare övergångar mellan sidor, bilder och bakgrunder",
     "newsWhere": "Var titlar går att se eller köpa, medverkande, betyg och liknande titlar. Se Upptäck",
     "requests": "önskemål skickade",
     "since": "På den här enheten sedan {{date}}",
@@ -400,5 +400,8 @@
   },
   "pointer": {
     "fullScreen": "Helskärm (F11)"
+  },
+  "desktop": {
+    "notShutIn": "Systemet låter inte AppImage-filen köras i en skyddad miljö, så Soffan startar inte. Installera .deb-filen i stället om du har Ubuntu eller Debian."
   }
 }

@@ -128,7 +128,7 @@ function fakeTizen(works) {
   tv.end(); await wait(200);
   await page.evaluate(() => { [...document.querySelectorAll('.nav-item')].find((n) => n.textContent === 'Upptäck').onSelect(); });
   await rowReady('Serier med högst betyg');
-  assert(!(await page.isVisible('#toast')), await page.textContent('#toast'));
+  assert(!(await page.isVisible('#toast:not(.hidden)')), await page.textContent('#toast'));
   tv.end(); await wait(200);
   await page.evaluate(() => S.seerr.request('movie', 900));
   assert.strictEqual(mock.log.filter((r) => r.path === '/request' && r.method === 'POST').length, 1, 'a wish is sent once');

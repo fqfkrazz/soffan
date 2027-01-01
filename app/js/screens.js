@@ -258,7 +258,7 @@ S.screens = (function () {
     S.order.sorted('menu', menuItems(views)).forEach(function (item) {
       bar.appendChild(ui.button(item.label, function () { S.app.push(item.open()); }, 'nav-item'));
     });
-    screen.el.insertBefore(bar, screen.body);
+    screen.el.insertBefore(ui.arrive(bar), screen.body);
     screen.el.appendChild(ui.live(el('div', { class: 'clock' }), function () { return S.formatClock(new Date()); }));
   }
 
@@ -381,6 +381,7 @@ S.screens = (function () {
         if (!screen.alive || mine !== round) return;
         loading = false;
         done = part.last;
+        if (!grid.children.length) ui.arrive(grid);
         part.cards.forEach(function (data) {
           var card = ui.card(data);
           var index = grid.children.length;
@@ -551,7 +552,7 @@ S.screens = (function () {
           S.app.push(browse(list));
         }, 'tab'));
       });
-      row.classList.toggle('hidden', !genres.length);
+      ui.arrive(row).classList.toggle('hidden', !genres.length);
       S.app.ensureFocus(screen);
     }).catch(S.app.fail);
   }
@@ -634,7 +635,7 @@ S.screens = (function () {
         }));
       }).then(function (cards) {
         if (!screen.alive) return;
-        S.clear(grid);
+        ui.arrive(S.clear(grid));
         cards.filter(Boolean).forEach(function (card) { grid.appendChild(ui.card(card)); });
         if (!grid.children.length) grid.appendChild(el('div', { class: 'note', text: S.t('request.none') }));
         S.app.ensureFocus(screen);
@@ -647,10 +648,9 @@ S.screens = (function () {
   /* ---------- details for something in Jellyfin ---------- */
 
   function detailLayout(screen, info) {
-    if (info.backdrop) {
-      var backdrop = el('img', { class: 'backdrop', src: info.backdrop, alt: '' });
-      screen.el.insertBefore(backdrop, screen.body);
-    }
+    S.app.setPicture(screen, info.backdrop);
+    if (!screen.arrived) ui.arrive(screen.body);
+    screen.arrived = true;
     var watched = el('div', { class: 'watched hidden' });
     var actions = el('div', { class: 'actions' });
     var below = el('div');
@@ -715,8 +715,9 @@ S.screens = (function () {
   }
 
   function itemScreen(id) {
-    var screen = ui.screen('detail');
+    var screen = ui.screen();
     var plays = S.player.plays();
+    screen.picture = null;
 
     /* kind is given when one of the buttons that mark something was used. The focus then stays on that button. */
     function render(kind) {
@@ -724,8 +725,6 @@ S.screens = (function () {
         if (!screen.alive) return;
         if (kind) screen.episodeId = null; // do not go back to the episode watched last
         S.clear(screen.body);
-        var old = screen.el.querySelector('.backdrop');
-        if (old) screen.el.removeChild(old);
         var meta = [item.ProductionYear,
           item.Type !== 'Series' && ui.fullLength(item),
           item.CommunityRating ? '★ ' + item.CommunityRating.toFixed(1) : '',
@@ -811,10 +810,10 @@ S.screens = (function () {
       S.clear(episodes).appendChild(el('div', { class: 'note', text: S.t('common.loading') }));
       S.jf.episodes(item.Id, season.Id).then(function (list) {
         if (!screen.alive || shown !== season.Id) return;
-        S.clear(episodes);
+        ui.arrive(S.clear(episodes));
         list.forEach(function (episode) {
           var image = S.jf.primaryUrl(episode, 320);
-          var thumb = el('div', { class: 'thumb' }, image ? [el('img', { src: image, alt: '' })] : []);
+          var thumb = el('div', { class: 'thumb' }, image ? [ui.image(image)] : []);
           ui.setProgress(thumb, ui.watched(episode));
           ui.setLeft(thumb, episode);
           var choose = function () {
@@ -851,15 +850,14 @@ S.screens = (function () {
   /* ---------- details for something in Seerr ---------- */
 
   function mediaScreen(mediaType, tmdbId) {
-    var screen = ui.screen('detail');
+    var screen = ui.screen();
+    screen.picture = null;
 
     function render() {
       Promise.all([S.seerr.details(mediaType, tmdbId), S.seerr.country()]).then(function (found) {
         var media = found[0];
         if (!screen.alive) return;
         S.clear(screen.body);
-        var old = screen.el.querySelector('.backdrop');
-        if (old) screen.el.removeChild(old);
         var info = media.mediaInfo;
         var parts = detailLayout(screen, {
           title: media.title || media.name,
@@ -908,7 +906,7 @@ S.screens = (function () {
     if (!S.seerr.hasTrailers()) return; // needs a bridge
     find().then(function (keys) {
       if (!screen.alive || !keys.length || !screen.body.contains(actions)) return;
-      actions.appendChild(ui.button('▶ ' + S.t('trailer.name'), function () { S.trailer.open(keys, title); }));
+      actions.appendChild(ui.arrive(ui.button('▶ ' + S.t('trailer.name'), function () { S.trailer.open(keys, title); })));
       S.app.ensureFocus(screen);
     }).catch(function () { /* no trailer, no button */ });
   }

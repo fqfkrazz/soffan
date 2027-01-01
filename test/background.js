@@ -25,7 +25,9 @@ const step = (s) => console.log('ok  ' + s);
   const wait = (ms) => page.waitForTimeout(ms || 400);
   const key = async (n, times) => { for (let i = 0; i < (times || 1); i++) { await page.keyboard.press(n); await wait(80); } };
   const press = async (text) => { await page.evaluate((t) => S.nav.focus([...document.querySelectorAll('.focusable')].find((n) => n.offsetWidth > 0 && n.textContent.includes(t))), text); await key('Enter'); await wait(500); };
-  const pictures = () => page.$$eval('#background img', (n) => n.map((x) => [x.src, getComputedStyle(x).opacity]));
+  // Without what is on its way out.
+  const pictures = () => page.$$eval('#background img', (n) => n.filter((x) => x.style.opacity !== '0').map((x) => [x.src, getComputedStyle(x).opacity]));
+  const title = () => page.evaluate(() => [[...document.querySelectorAll('#scene img')].map((x) => (x.src.match(/Items\/([^/]+)/) || [])[1] + ' ' + getComputedStyle(x).opacity).join(), getComputedStyle(document.getElementById('background')).opacity]);
   const later = async () => { await page.clock.fastForward('03:01'); await wait(1900); };
   const questions = () => mock.log.filter((r) => r.path === '/Items' && r.query.includes('imageTypes=Backdrop'));
   const open = async () => { await page.goto(require('url').pathToFileURL(path.join(__dirname, '..', 'app', 'index.html')).href); await wait(3300); };
@@ -57,24 +59,49 @@ const step = (s) => console.log('ok  ' + s);
   assert.strictEqual(questions().length, 1, 'the next picture needs no new question');
   step('the picture changes, and the old one is taken away');
 
-  await page.evaluate(() => S.screens.item('m2')); await wait(700);
-  assert.strictEqual(await page.$eval('.screen:not(.hidden)', (n) => getComputedStyle(n).backgroundColor), 'rgb(16, 18, 26)');
+  assert.deepStrictEqual(await title(), ['', '1']);
+  await page.evaluate(() => S.screens.item('m2')); await wait(1200);
+  assert.deepStrictEqual(await title(), ['m2 0.22', '0']);
+  // One title goes over into the next, with no moment when nothing is there.
+  await page.evaluate(() => {
+    window.seen = [];
+    const look = () => { window.seen.push([...document.querySelectorAll('#scene img')].reduce((s, x) => s + Number(getComputedStyle(x).opacity), 0)); if (window.seen) requestAnimationFrame(look); };
+    look();
+  });
+  await page.evaluate(() => S.screens.item('m3')); await wait(1300);
+  const least = await page.evaluate(() => { const s = window.seen; window.seen = null; return [Math.min(...s), Math.max(...s), s.length]; });
+  assert(least[0] > 0.15 && least[1] < 0.29 && least[2] > 10, 'from one title to another: ' + least);
+  assert.deepStrictEqual(await title(), ['m3 0.22', '0']);
+  await key('Escape'); await wait(1200);
+  assert.deepStrictEqual(await title(), ['m2 0.22', '0'], 'the first title has its picture back');
+  // A menu on top keeps it, and a picture that does not come lets go of the one before.
+  await page.evaluate(() => S.ui.choose('x', [{ id: 1, label: 'a' }], 1, () => {})); await wait(700);
+  assert.deepStrictEqual(await title(), ['m2 0.22', '0']);
+  await key('Escape');
+  broken = true;
+  await page.evaluate(() => S.screens.item('m4')); await wait(1300);
+  assert.deepStrictEqual(await title(), ['', '1'], 'the ordinary background when the title has no picture');
+  broken = false;
+  await key('Escape'); await wait(1200);
+  assert.deepStrictEqual(await title(), ['m2 0.22', '0']);
   await key('Enter'); await wait(900);
   assert(await page.evaluate(() => document.body.classList.contains('playing')));
-  assert(!(await page.isVisible('#background')), 'nothing may be in front of the video');
+  assert(!(await page.isVisible('#background')) && !(await page.isVisible('#scene')), 'nothing may be in front of the video');
   const before = asked.length;
   await later();
   assert.strictEqual(asked.length, before, 'no pictures are fetched while something plays');
-  await key('Escape', 2); await wait(600);
+  while (await page.evaluate(() => document.body.classList.contains('playing'))) await key('Escape');
+  await wait(200);
   assert(!(await page.evaluate(() => document.body.classList.contains('playing'))));
-  await key('Escape'); await wait(500);
-  assert(await page.isVisible('#background'));
-  step('a title shows its own picture, and the video has none in front of it');
+  assert.deepStrictEqual(await title(), ['m2 0.22', '0'], 'and it is there after the film');
+  await key('Escape'); await wait(1000);
+  assert.deepStrictEqual(await title(), ['', '1']);
+  step('a title shows its own picture, goes softly over into the next, and the video has none in front of it');
 
   broken = true;
   await later();
   assert((await pictures())[0][0].includes('/m1/'), 'the old picture stays when the new ones cannot be fetched');
-  assert(!(await page.isVisible('#toast')));
+  assert(!(await page.isVisible('#toast:not(.hidden)')));
   broken = false;
   await later();
   assert.strictEqual(questions().length, 2);
