@@ -199,6 +199,8 @@ What differs between them goes through `app/js/host.js`.
 To release a version: change it in `app/config.xml`, `app/js/util.js` and `desktop/package.json`, and push a tag such as `v0.10.2`.
 The app for Google TV is built unsigned there. Its key is never on GitHub: the owner signs the file with `apksigner` on a
 computer of their own, and adds it to the release. Android only takes an update that has the same key as before.
+The SHA-256 fingerprint of its certificate, as `apksigner verify --print-certs` shows it, is
+`ab339e6d65a28495fe43dbfd838ab36ca06d55e5c80fc646c4ab255ed6bde787`.
 
 ## License
 
