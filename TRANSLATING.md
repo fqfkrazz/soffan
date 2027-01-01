@@ -5,8 +5,10 @@ can be chosen in the app, and the rest is shown in English.
 
 ## On a web page
 
-A page where you see the English text and write yours next to it is being set up. No programming is needed. The link
-will be here.
+**[Soffan on Crowdin](https://crowdin.com/project/soffan)** shows the English text, and you write yours next to it. No
+programming is needed, only a free account. Is your language not in the list? Ask for it in an [issue](../../issues).
+
+Once a week the translations are brought here as a pull request, and they come with the next version of the app.
 
 ## Or directly in the files
 
@@ -21,8 +23,7 @@ Your translation becomes part of Soffan, under the same [license](LICENSE) as th
 
 - `{{name}}` is replaced by something while the app runs. Keep it as it is, but put it where it belongs in the sentence.
 - Texts ending in `_one` and `_other` are singular and plural. Other languages can have more forms: `_zero`, `_two`,
-  `_few` and `_many`. Use `{{count}}` in the singular too if your language also
-  uses it for 21 and 31.
+  `_few` and `_many`. Use `{{count}}` in the singular too if your language also uses it for 21 and 31.
 - The texts are read from three meters away. Short is better, above all on buttons: `menu`, `filter`, `sort` and
   `details`.
 - *Soffan*, *Jellyfin*, *Seerr* and *Quick Connect* are names. In `player.stillThere` a joke about the sofa is fine.

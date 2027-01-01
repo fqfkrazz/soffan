@@ -31,6 +31,7 @@ jobs:
           node-version: 22
 
       # The translations are sent too: Swedish is written here, and others may come as pull requests.
+      # Without --import-eq-suggestions, words that are the same as in English would be left out.
       - name: Send the texts
         if: github.event_name != 'schedule'
         env:
@@ -38,7 +39,7 @@ jobs:
           CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
         run: |
           sh tools/crowdin.sh upload sources
-          sh tools/crowdin.sh upload translations
+          sh tools/crowdin.sh upload translations --import-eq-suggestions
 
       - name: Fetch the translations
         if: github.event_name != 'push'
@@ -60,15 +61,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          number=$(gh pr list --head translations --state open --json number --jq '.[].number')
           git add lang
-          if git diff --cached --quiet; then echo 'Nothing new.'; exit 0; fi
+          if git diff --cached --quiet; then
+            echo 'Nothing new.'
+            if [ -n "$number" ]; then gh pr close "$number" --comment 'Everything here is in the app already.'; fi
+            exit 0
+          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch --create translations
           git commit --quiet --message 'New translations from Crowdin'
           gh auth setup-git
           git push --force origin translations
-          number=$(gh pr list --head translations --state open --json number --jq '.[].number')
           if [ -n "$number" ]; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" --field "body=@$RUNNER_TEMP/about.md" --silent
           else

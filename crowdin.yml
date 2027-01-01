@@ -7,15 +7,14 @@ preserve_hierarchy: false
 
 files:
   - source: /lang/en.json
-    translation: /lang/%two_letters_code%.json
+    # Two letters are not enough: Portuguese and Brazilian Portuguese would become the same file.
+    translation: /lang/%osx_locale%.json
     # Without this the singular and the plural become two separate texts.
     type: i18next_json
     # A corrected English text keeps its translations, but they have to be looked at again.
     update_option: update_as_unapproved
-    # Crowdin's codes, and what the app calls the same languages (app/js/i18n.js).
+    # What the app calls the languages that have another name there (app/js/i18n.js).
     languages_mapping:
-      two_letters_code:
+      osx_locale:
         "no": nb
         pt-BR: pt-BR
-        zh-CN: zh-Hans
-        zh-TW: zh-Hant
