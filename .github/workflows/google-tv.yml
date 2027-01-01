@@ -52,7 +52,14 @@ jobs:
           echo "$GRADLE_SHA256  $RUNNER_TEMP/gradle.zip" | sha256sum --check
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          "$RUNNER_TEMP/gradle-$GRADLE/bin/gradle" --no-daemon --console=plain assembleDebug assembleRelease
+          gradle="$RUNNER_TEMP/gradle-$GRADLE/bin/gradle"
+          # The libraries are fetched first. Their server sometimes says "too many requests", and then it helps to wait.
+          for wait in 30 60 120 0; do
+            "$gradle" --no-daemon --console=plain --quiet :app:dependencies > dependencies.log 2>&1 && ! grep -q FAILED dependencies.log && break
+            tail -n 3 dependencies.log
+            sleep "$wait"
+          done
+          "$gradle" --no-daemon --console=plain assembleDebug assembleRelease
           cp app/build/outputs/apk/debug/app-debug.apk "Soffan-$(cat version.txt)-GoogleTV-try.apk"
           cp app/build/outputs/apk/release/app-release-unsigned.apk "Soffan-$(cat version.txt)-GoogleTV-unsigned.apk"
 
