@@ -129,6 +129,7 @@ let last = null;
   assert.strictEqual(await page.evaluate(() => S.seerr.session().inner && !!S.seerr.session().token), true);
   const stored = await page.evaluate(() => JSON.stringify(localStorage));
   assert(!stored.includes('hemligt'), stored);
+  await wait(6000); // a WebView saves what it has been given within five seconds
   await shell('am force-stop ' + APP);
   await wait(2000); // until it is seen that the old page is gone
   await start();

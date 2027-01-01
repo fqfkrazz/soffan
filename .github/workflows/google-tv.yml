@@ -65,7 +65,7 @@ jobs:
       - name: What the emulator said
         if: failure()
         run: |
-          adb logcat -d -t 3000 | grep -iE 'soffan|chromium|AndroidRuntime|ExoPlayer|MediaCodec' | grep -vE 'AppsFilter|NetworkFactory|ConnectivityService|hidden method' | tail -n 120 || true
+          adb logcat -d -t 3000 | grep -E ' (Soffan|chromium|cr_[A-Za-z]+|AndroidRuntime|ExoPlayer[A-Za-z]*|MediaCodec[A-Za-z]*) *:' | tail -n 60 || true
           tail -n 20 emulator.log || true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
