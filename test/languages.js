@@ -6,6 +6,7 @@ const path = require('path');
 const assert = require('assert');
 const mock = require('./mock');
 const build = require('../tools/build');
+const { tidy } = require('../tools/tidy');
 const ROOT = path.join(__dirname, '..');
 const bridge = require('child_process').spawn('node', [path.join(ROOT, 'app', 'service', 'bridge.js')], { env: Object.assign({}, process.env, { SEERR_URL: 'http://localhost:5055', PORT: '5056' }), stdio: 'ignore' });
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'soffan-lang-'));
@@ -57,9 +58,37 @@ function broken() {
   step('wrong placeholders are found, and a language that is hardly started is left out');
 }
 
+// What Crowdin sends: every language, with empty texts where nothing is translated.
+function fromCrowdin() {
+  const lang = path.join(folder, 'crowdin');
+  fs.cpSync(path.join(ROOT, 'lang'), lang, { recursive: true });
+  const read = (name) => fs.readFileSync(path.join(lang, name), 'utf8');
+  const swedish = read('sv.json');
+  const write = (name, change) => {
+    const texts = JSON.parse(read('en.json'), (key, value) => (typeof value === 'string' ? '' : value));
+    change(texts);
+    fs.writeFileSync(path.join(lang, name), JSON.stringify(texts));
+  };
+  write('fi.json', () => {});
+  write('pl.json', (texts) => {
+    Object.assign(texts.details, { episodes_many: '{{count}} odcinków', episodes_few: '{{count}} odcinki', episodes_one: '{{count}} odcinek' });
+    Object.assign(texts.common, { gone: 'nie ma', back: 'Wstecz', episodeCode: 'S{{sezon}}' });
+  });
+  const { shares, problems } = tidy(lang);
+  assert.strictEqual(read('sv.json'), swedish, 'a tidy file must stay as it is');
+  assert(!fs.existsSync(path.join(lang, 'fi.json')), 'a language nobody has started is left out');
+  const polish = { common: { back: 'Wstecz' }, details: { episodes_one: '{{count}} odcinek', episodes_few: '{{count}} odcinki', episodes_many: '{{count}} odcinków' } };
+  assert.strictEqual(read('pl.json'), JSON.stringify(polish, null, 2) + '\n');
+  assert.deepStrictEqual(shares.map((share) => share[0]), ['pl.json', 'sv.json']);
+  assert.deepStrictEqual(problems, ['pl.json: common.episodeCode has {{sezon}}, which the English text does not']);
+  assert.deepStrictEqual(build.readLanguages(lang).problems, []);
+  step('what comes from Crowdin is tidied, and a faulty text does not stop the rest');
+}
+
 (async () => {
   files();
   broken();
+  fromCrowdin();
 
   const browser = await chromium.launch({ args: ['--disable-web-security', '--autoplay-policy=no-user-gesture-required'] });
   const open = async (locale) => {

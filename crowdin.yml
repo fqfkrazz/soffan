@@ -1,0 +1,21 @@
+# How lang/ and Crowdin belong together. Used by .github/workflows/translations.yml.
+project_id_env: CROWDIN_PROJECT_ID
+api_token_env: CROWDIN_PERSONAL_TOKEN
+base_path: .
+base_url: https://api.crowdin.com
+preserve_hierarchy: false
+
+files:
+  - source: /lang/en.json
+    translation: /lang/%two_letters_code%.json
+    # Without this the singular and the plural become two separate texts.
+    type: i18next_json
+    # A corrected English text keeps its translations, but they have to be looked at again.
+    update_option: update_as_unapproved
+    # Crowdin's codes, and what the app calls the same languages (app/js/i18n.js).
+    languages_mapping:
+      two_letters_code:
+        "no": nb
+        pt-BR: pt-BR
+        zh-CN: zh-Hans
+        zh-TW: zh-Hant

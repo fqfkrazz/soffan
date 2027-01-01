@@ -1,0 +1,76 @@
+# Sends new texts to Crowdin, and once a week makes a pull request of what has been translated there.
+# Does nothing without the variable CROWDIN_PROJECT_ID and the secret CROWDIN_PERSONAL_TOKEN.
+name: Translations
+on:
+  push:
+    branches: [main]
+    paths: ['lang/*.json', crowdin.yml]
+  schedule:
+    - cron: '17 5 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: translations
+
+jobs:
+  crowdin:
+    if: vars.CROWDIN_PROJECT_ID
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # The translations are sent too: Swedish is written here, and others may come as pull requests.
+      - name: Send the texts
+        if: github.event_name != 'schedule'
+        env:
+          CROWDIN_PROJECT_ID: ${{ vars.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+        run: |
+          sh tools/crowdin.sh upload sources
+          sh tools/crowdin.sh upload translations
+
+      - name: Fetch the translations
+        if: github.event_name != 'push'
+        env:
+          CROWDIN_PROJECT_ID: ${{ vars.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+        run: sh tools/crowdin.sh download translations --skip-untranslated-strings
+
+      - name: Check them
+        if: github.event_name != 'push'
+        run: |
+          git checkout -- lang/en.json
+          node tools/tidy.js > "$RUNNER_TEMP/about.md"
+          cat "$RUNNER_TEMP/about.md"
+          node tools/build.js --texts
+
+      - name: Make a pull request
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add lang
+          if git diff --cached --quiet; then echo 'Nothing new.'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --create translations
+          git commit --quiet --message 'New translations from Crowdin'
+          gh auth setup-git
+          git push --force origin translations
+          number=$(gh pr list --head translations --state open --json number --jq '.[].number')
+          if [ -n "$number" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" --field "body=@$RUNNER_TEMP/about.md" --silent
+          else
+            gh pr create --head translations --base main --title 'New translations' --body-file "$RUNNER_TEMP/about.md"
+          fi
