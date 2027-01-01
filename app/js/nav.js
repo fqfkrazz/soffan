@@ -17,6 +17,17 @@ S.nav = (function () {
     });
   }
 
+  /*
+   * True when nothing above el on the page can get the focus, so that what is there can only be seen by going
+   * all the way up. Not if el itself would then be too far down to be seen.
+   */
+  function isTopmost(el, page) {
+    var box = el.getBoundingClientRect();
+    var view = page.getBoundingClientRect();
+    if (box.bottom + page.scrollTop > view.bottom - 60) return false;
+    return !focusables(page).some(function (other) { return other !== el && other.getBoundingClientRect().bottom <= box.top; });
+  }
+
   /* Scrolls every scrolling ancestor so that the focused element is in view. */
   function reveal(el) {
     var node = el.parentElement;
@@ -28,7 +39,8 @@ S.nav = (function () {
         else if (box.right > view.right - 80) node.scrollLeft += box.right - view.right + 80;
       }
       if (node.classList.contains('scroll-y')) {
-        if (box.top < view.top + 180) node.scrollTop -= view.top + 180 - box.top;
+        if (node.scrollTop && isTopmost(el, node)) node.scrollTop = 0;
+        else if (box.top < view.top + 180) node.scrollTop -= view.top + 180 - box.top;
         else if (box.bottom > view.bottom - 60) node.scrollTop += box.bottom - view.bottom + 60;
       }
       node = node.parentElement;

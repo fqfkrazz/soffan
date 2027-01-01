@@ -215,13 +215,12 @@ S.seerr = (function () {
       });
     },
     country: findCountry,
-    /* What critics and viewers say, as texts such as "IMDb 7.4". */
+    /* What others think: IMDb out of ten, critics and audience (both from Rotten Tomatoes) in per cent. 0 when not known. */
     ratings: function (mediaType, tmdbId) {
       var tv = mediaType === 'tv';
       return api('GET', tv ? '/tv/' + Number(tmdbId) + '/ratings' : '/movie/' + Number(tmdbId) + '/ratingscombined').then(function (r) {
-        var imdb = r.imdb && r.imdb.criticsScore;
-        var tomatoes = (tv ? r : r.rt || {}).criticsScore;
-        return [imdb ? 'IMDb ' + Number(imdb).toFixed(1) : '', tomatoes ? 'Rotten Tomatoes ' + Number(tomatoes) + ' %' : ''].filter(Boolean);
+        var tomatoes = (tv ? r : r.rt) || {};
+        return { imdb: Number(r.imdb && r.imdb.criticsScore) || 0, critics: Number(tomatoes.criticsScore) || 0, audience: Number(tomatoes.audienceScore) || 0 };
       });
     },
     similar: function (mediaType, tmdbId) {

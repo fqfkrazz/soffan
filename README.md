@@ -165,7 +165,7 @@ To run the app in a browser, run `npm run texts` first and open `app/index.html`
 | `test/` | Simulated servers and the tests |
 | `bridge/` | For running the bridge on a server |
 
-To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.10.0`.
+To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.10.1`.
 
 ## License
 
@@ -181,5 +181,6 @@ To [Jellyfin](https://jellyfin.org), [Seerr](https://github.com/seerr-team/seerr
 [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). [Litefin](https://github.com/MoazSalem/litefin) showed how
 to reach the TV's home screen, and [TizenBrew](https://github.com/reisxd/TizenBrew) that a background service can listen
 on a port. Movie data and pictures in Discover come from [TMDB](https://www.themoviedb.org), and where titles can be streamed or bought from
-[JustWatch](https://www.justwatch.com). This product uses the TMDB
+[JustWatch](https://www.justwatch.com). Ratings from IMDb and Rotten Tomatoes come through Seerr. Those names belong to their owners, who
+have nothing to do with Soffan, and the icons are not their logos. This product uses the TMDB
 API but is not endorsed or certified by TMDB.

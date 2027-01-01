@@ -264,6 +264,7 @@
   },
   "facts": {
     "ageLimit": "Åldersgräns",
+    "audience": "Publiken",
     "budget": "Budget",
     "cast": "Medverkande",
     "country": "Land",

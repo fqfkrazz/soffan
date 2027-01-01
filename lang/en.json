@@ -264,6 +264,7 @@
   },
   "facts": {
     "ageLimit": "Age limit",
+    "audience": "Audience",
     "budget": "Budget",
     "cast": "Cast",
     "country": "Country",

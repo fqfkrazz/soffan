@@ -129,7 +129,11 @@ const FAKE_YOUTUBE = `(function () {
   await shot('14-where');
   const meta = async () => (await shown('.meta'))[0].replace(/\s+/g, ' ');
   const facts = () => shown('.more .info-row');
-  assert.strictEqual(await meta(), '2025 · Film · 2 h 3 min · Drama, Rymd · ★ 6.8 · IMDb 7.4 · Rotten Tomatoes 93 %');
+  assert.strictEqual(await meta(), '2025 · Film · 2 h 3 min · Drama, Rymd');
+  const ratings = () => page.evaluate(() => [...document.querySelectorAll('.screen:not(.hidden) .rating')].map((n) => ((n.querySelector('.icon') || { getAttribute: () => '' }).getAttribute('class').replace('icon icon-', '') + ' ' + n.textContent).trim()));
+  assert.deepStrictEqual(await ratings(), ['star 6.8TMDB', 'IMDb7.4', 'tomato 93 %Rotten Tomatoes', 'popcorn 88 %Publiken']);
+  assert.strictEqual(await page.evaluate(() => new Set([...document.querySelectorAll('.screen:not(.hidden) .rating')].map((n) => n.getBoundingClientRect().top)).size), 1, 'the ratings are on one line');
+  assert.strictEqual(await page.evaluate(() => document.querySelectorAll('.screen:not(.hidden) .more .info-row > .icon').length), 9, 'every fact has an icon');
   assert.deepStrictEqual(await shown('.tagline'), ['Den kommer närmare.']);
   assert.deepStrictEqual((await facts()).map((f) => f.replace(/\s/g, ' ')), ['RegiRut Regissör', 'MedverkandeAda Påhittad, Bo Påhittad, Cia Påhittad, Dan Påhittad, Eva Påhittad, Finn Påhittad', 'Premiär5 april 2025',
     'BolagBolaget', 'LandSverige, Danmark', 'OriginaltitelThe Comet', 'Åldersgräns11', 'Ingår iHimlen-samlingen', 'Budget12 000 000 US$']);
@@ -153,10 +157,11 @@ const FAKE_YOUTUBE = `(function () {
   assert.strictEqual((await shown('.where')).length, 1, 'there is one box also after a request');
   await key('Escape');
   assert((await box('movie', 901))[0].includes('Inget ställe som vi känner till'), 'another country is not shown instead');
+  assert((await ratings()).includes('splat 35 %Rotten Tomatoes'), (await ratings()).join()); await shot('17-rotten');
   await key('Escape');
   await box('tv', 500); assert.deepStrictEqual(await services(), ['Strömmen']); assert.deepStrictEqual(await clash(), []);
   await shot('15-where-series');
-  assert((await meta()).startsWith('2021–2023 · Serie ·') || (await meta()).startsWith('2021–2023 · Serie'), await meta()); assert((await meta()).endsWith('Rotten Tomatoes 81 %'));
+  assert((await meta()).startsWith('2021–2023 · Serie'), await meta()); assert((await ratings()).includes('tomato 81 %Rotten Tomatoes'));
   assert.deepStrictEqual(await facts(), ['Skapad avUlla Upphov', 'Nästa avsnittS4:A1 · 3 februari 2027', 'KanalKanal Ett', 'Åldersgräns15']);
   assert.strictEqual(mock.log.filter((r) => r.path === '/auth/me').length, 1, 'the country is asked for once');
   mock.options.region = 'US';

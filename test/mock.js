@@ -190,6 +190,7 @@ const seerr = http.createServer(async (req, res) => {
     return send(res, 200, asked ? Object.assign({}, found, { mediaInfo: { status: 2 } }) : found);
   }
   if (p === '/movie/900/ratingscombined') return send(res, 200, { imdb: { criticsScore: 7.4 }, rt: { criticsScore: 93, audienceScore: 88 } });
+  if (p === '/movie/901/ratingscombined') return send(res, 200, { rt: { criticsScore: 35, criticsRating: 'Rotten' } });
   if (p === '/tv/500/ratings') return send(res, 200, { criticsScore: 81 });
   if (p === '/movie/900/recommendations') return url.searchParams.get('page') === '1' ? send(res, 200, { results: seerrMovies.slice(1).map((x) => Object.assign({}, x, { mediaType: undefined })) }) : send(res, 500, {});
   if (p === '/tv/500') return send(res, 200, seerrTv);
