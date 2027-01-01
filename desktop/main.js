@@ -37,7 +37,9 @@ const bridge = services.create(path.join(FILES, 'service', 'bridge.js'), ORIGIN)
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, supportFetchAPI: true, stream: true } }]);
 app.enableSandbox();
-app.setAppUserModelId('io.github.fqfkrazz.soffan');
+// A Mac would otherwise keep a key for the cookies in the user's keychain, and ask for the password after every update.
+// The app has no cookies of its own. All there can be are those that come with a trailer.
+if (process.platform === 'darwin') app.commandLine.appendSwitch('use-mock-keychain');app.setAppUserModelId('io.github.fqfkrazz.soffan');
 
 /* The file for an address in the app, or null. */
 function fileFor(address) {
@@ -194,17 +196,35 @@ function open() {
   win.loadURL(ORIGIN + '/index.html');
 }
 
+/* The texts of the app, in the language of the computer. Gives what finds one. */
+function texts() {
+  const script = fs.readFileSync(path.join(FILES, 'js', 'languages.js'), 'utf8');
+  const all = JSON.parse(script.slice(script.indexOf('{'), script.lastIndexOf('}') + 1));
+  const own = all[app.getLocale()] || all[app.getLocale().split('-')[0]] || all.en;
+  return (key, english) => (!english && own.texts['desktop.' + key]) || all.en.texts['desktop.' + key];
+}
+
+/* On a Mac the shortcuts for copying, leaving and the like come from the menu, so there has to be one. Others need none. */
+function menu() {
+  if (process.platform !== 'darwin') return null;
+  const t = texts();
+  const item = (role, key) => ({ role, label: t(key) });
+  const line = { type: 'separator' };
+  return Menu.buildFromTemplate([
+    { label: 'Soffan', submenu: [item('hide', 'hide'), item('hideOthers', 'hideOthers'), line, item('quit', 'quit')] },
+    { label: t('edit'), submenu: [item('undo', 'undo'), item('redo', 'redo'), line, item('cut', 'cut'), item('copy', 'copy'), item('paste', 'paste'), item('selectAll', 'selectAll')] },
+    { label: t('window'), submenu: [item('minimize', 'minimize'), item('togglefullscreen', 'fullScreen'), line, item('close', 'close')] }
+  ]);
+}
+
 /*
  * An AppImage is started without the sandbox where the system does not allow it one, as in Ubuntu. Soffan shows what
  * comes from servers and has to be shut in, so then it says why and leaves.
  */
 function refuse() {
-  const script = fs.readFileSync(path.join(FILES, 'js', 'languages.js'), 'utf8');
-  const all = JSON.parse(script.slice(script.indexOf('{'), script.lastIndexOf('}') + 1));
-  const own = all[app.getLocale()] || all[app.getLocale().split('-')[0]] || all.en;
-  const text = (language) => language.texts['desktop.notShutIn'];
-  console.error('Soffan: ' + text(all.en));
-  dialog.showErrorBox('Soffan', text(own) || text(all.en));
+  const t = texts();
+  console.error('Soffan: ' + t('notShutIn', true));
+  dialog.showErrorBox('Soffan', t('notShutIn'));
   app.exit(1);
 }
 
@@ -220,7 +240,7 @@ else {
   app.on('window-all-closed', () => app.quit());
   app.on('quit', bridge.stop);
   app.whenReady().then(() => {
-    Menu.setApplicationMenu(null);
+    Menu.setApplicationMenu(menu());
     protocol.handle('app', serve);
     // The app needs no camera, no position and nothing else that has to be asked for.
     session.defaultSession.setPermissionRequestHandler((contents, permission, answer) => answer(false));

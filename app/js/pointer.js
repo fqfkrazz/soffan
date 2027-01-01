@@ -166,7 +166,7 @@ S.pointer = (function () {
     start: function () {
       document.body.appendChild(S.el('div', { id: 'pointer' }));
       button('back', 'back', S.t('common.back'), back);
-      if (S.host.fullScreen) button('full', 'full', S.t('pointer.fullScreen'), S.host.fullScreen);
+      if (S.host.fullScreen) button('full', 'full', S.t(S.host.device === 'Mac' ? 'desktop.fullScreen' : 'pointer.fullScreen'), S.host.fullScreen);
       button('earlier', 'back', '', function () { turn(-1); });
       button('later', 'forward', '', function () { turn(1); });
       update();

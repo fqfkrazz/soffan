@@ -402,6 +402,20 @@
     "fullScreen": "Full screen (F11)"
   },
   "desktop": {
-    "notShutIn": "This system does not let the AppImage shut itself in, so Soffan does not start. In Ubuntu and Debian, install the .deb file instead."
+    "notShutIn": "This system does not let the AppImage shut itself in, so Soffan does not start. In Ubuntu and Debian, install the .deb file instead.",
+    "hide": "Hide Soffan",
+    "hideOthers": "Hide others",
+    "quit": "Quit Soffan",
+    "edit": "Edit",
+    "undo": "Undo",
+    "redo": "Redo",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select all",
+    "window": "Window",
+    "minimize": "Minimize",
+    "fullScreen": "Full screen",
+    "close": "Close"
   }
 }

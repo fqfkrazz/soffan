@@ -4,7 +4,7 @@
 var S = window.S || {};
 window.S = S;
 
-S.VERSION = '0.11.0';
+S.VERSION = '0.12.0';
 
 /*
  * Builds elements. Server data only ever goes in as text, never as HTML. Children that are empty are left out,

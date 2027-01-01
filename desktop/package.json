@@ -1,7 +1,7 @@
 {
   "name": "soffan-desktop",
   "productName": "Soffan",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "license": "GPL-3.0-only",
   "description": "Jellyfin and Seerr in one app",
@@ -53,6 +53,20 @@
       "perMachine": false,
       "deleteAppDataOnUninstall": true
     },
+    "mac": {
+      "icon": "icon.png",
+      "category": "public.app-category.entertainment",
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "identity": "-",
+      "hardenedRuntime": true,
+      "entitlements": "mac.plist",
+      "entitlementsInherit": "mac.plist",
+      "notarize": false,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Soffan looks for Jellyfin and Seerr on your home network."
+      }
+    },
+    "dmg": { "artifactName": "Soffan-${version}-Mac.${ext}", "writeUpdateInfo": false },
     "linux": {
       "executableName": "soffan",
       "icon": "icon.png",

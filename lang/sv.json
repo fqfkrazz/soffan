@@ -402,6 +402,20 @@
     "fullScreen": "Helskärm (F11)"
   },
   "desktop": {
-    "notShutIn": "Systemet låter inte AppImage-filen köras i en skyddad miljö, så Soffan startar inte. Installera .deb-filen i stället om du har Ubuntu eller Debian."
+    "notShutIn": "Systemet låter inte AppImage-filen köras i en skyddad miljö, så Soffan startar inte. Installera .deb-filen i stället om du har Ubuntu eller Debian.",
+    "hide": "Göm Soffan",
+    "hideOthers": "Göm övriga",
+    "quit": "Avsluta Soffan",
+    "edit": "Redigera",
+    "undo": "Ångra",
+    "redo": "Gör om",
+    "cut": "Klipp ut",
+    "copy": "Kopiera",
+    "paste": "Klistra in",
+    "selectAll": "Markera allt",
+    "window": "Fönster",
+    "minimize": "Minimera",
+    "fullScreen": "Helskärm",
+    "close": "Stäng"
   }
 }

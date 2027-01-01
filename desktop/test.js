@@ -1,6 +1,6 @@
 // Runs the real program for computers against the simulated servers, with the mouse and the keyboard.
 //   npm test                     runs it from the folder
-//   npm test -- dist/linux-unpacked/soffan   runs a finished program
+//   npm test -- dist/linux-unpacked/soffan   runs a finished program, on a Mac Soffan.app/Contents/MacOS/Soffan
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -19,6 +19,7 @@ const env = { ...process.env, LANG: 'sv_SE.UTF-8', LANGUAGE: 'sv' }; // where Li
 /* A finished program lets nobody in the way Playwright does it, so it is reached as a web page instead. */
 async function start() {
   const args = [`--user-data-dir=${home}`, '--lang=sv-SE'];
+  if (process.platform === 'darwin') args.push('-AppleLanguages', '(sv-SE)');
   if (!program) {
     const app = await _electron.launch({ args: [__dirname, ...args], executablePath: require('electron'), env });
     return { page: await app.firstWindow(), close: () => app.close(), app };
@@ -120,7 +121,7 @@ let last = null; // tells what was on the screen when something went wrong
   // Signs in with the mouse. A field can be written in as soon as it is pointed at.
   const server = address || 'localhost'; // over the network, as at home
   await click(field('adress'));
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type(server + ':8096');
   const [nameX, nameY] = middle(await box(field('Användarnamn')));
   await page.keyboard.press('Enter');
@@ -136,7 +137,7 @@ let last = null; // tells what was on the screen when something went wrong
   step('signs in to Jellyfin with the mouse, at ' + (address ? 'an address on the network' : 'localhost'));
 
   await click(field('Seerrs adress'));
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('localhost:5055');
   await click(field('Lösenord i Jellyfin'));
   await page.keyboard.type('hemligt');

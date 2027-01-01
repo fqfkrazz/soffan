@@ -91,6 +91,11 @@ S.screens = (function () {
       var mine = ++round;
       var found = false;
       function active() { return screen.alive !== false && mine === round; }
+      // A Mac asks the user first, and nothing answers until that is done. The window then gets the focus back.
+      function retry() {
+        window.removeEventListener('focus', retry);
+        if (active()) run(true);
+      }
       field.forget();
       status.textContent = S.t('network.looking', { name: name });
       return S.network.find(function (server) {
@@ -100,6 +105,7 @@ S.screens = (function () {
       }, again).then(function () {
         if (!active()) return;
         status.textContent = S.t(found ? 'network.found' : 'network.notFound', { name: name });
+        if (!found && S.host.device === 'Mac') window.addEventListener('focus', retry);
         // Unless the user is already busy with something else.
         // With several servers the field is empty, and choosing one comes first.
         if (found && field.input.value && !screen.touched && S.app.top() === screen) ready();
