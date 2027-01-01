@@ -80,11 +80,12 @@ public final class MainActivity extends Activity {
     /** The page has to know when the keyboard is closed, or a field would go on waiting for what is written. */
     private void watchKeyboard() {
         if (Build.VERSION.SDK_INT < 30) return;
-        root.setOnApplyWindowInsetsListener((view, insets) -> {
+        // The outermost view, because those inside it are not told.
+        getWindow().getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
             boolean shown = insets.isVisible(WindowInsets.Type.ime());
             if (keyboard && !shown) event("written");
             keyboard = shown;
-            return WindowInsets.CONSUMED;
+            return view.onApplyWindowInsets(insets);
         });
     }
 

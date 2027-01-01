@@ -130,6 +130,7 @@ let last = null;
   const stored = await page.evaluate(() => JSON.stringify(localStorage));
   assert(!stored.includes('hemligt'), stored);
   await shell('am force-stop ' + APP);
+  await wait(2000); // until it is seen that the old page is gone
   await start();
   await until(() => document.querySelectorAll('.row:not(.hidden) .card').length > 12);
   assert.strictEqual(await page.evaluate(() => S.seerr.session().inner), true);
@@ -176,7 +177,10 @@ let last = null;
     }), png);
   };
   assert(await colours() >= 4, 'the picture shows: ' + await colours());
-  const position = () => page.evaluate(() => { const r = document.querySelector('.osd').textContent.match(/(\d+):(\d\d)/); return r ? r[1] * 60 + Number(r[2]) : -1; });
+  const position = async () => {
+    await press(KEY.UP); // shows the controls
+    return page.evaluate(() => { const r = document.querySelector('.osd').textContent.match(/(\d+):(\d\d)/); return r ? r[1] * 60 + Number(r[2]) : -1; });
+  };
   const first = await position();
   await wait(3000);
   assert(await position() > first, `the time goes on: ${first} ${await position()}`);
