@@ -17,6 +17,14 @@ S.screens = (function () {
     promise().catch(S.app.fail).then(function () { button.classList.remove('busy'); });
   }
 
+  /* For a page whose content did not come: says why, and stops waiting for it. */
+  function failed(screen) {
+    return function (error) {
+      ui.came(screen, true);
+      S.app.fail(error);
+    };
+  }
+
   /* ---------- sign in ---------- */
 
   /* Runs a step that may throw at once, for example on an address that makes no sense. */
@@ -329,16 +337,19 @@ S.screens = (function () {
         if (next) screen.body.insertBefore(row, placed[next.id]);
       });
     }
+    ui.expect(screen);
     place([]); // the libraries are not known until Jellyfin has answered
 
     views.then(function (list) {
       if (!screen.alive) return;
       topMenu(screen, list);
       place(list);
+      ui.came(screen, false); // the menu, but still no titles
       S.app.ensureFocus(screen);
     }).catch(function (error) {
       if (!screen.alive) return;
       if (error.status === 401) return signOut();
+      ui.came(screen, false);
       topMenu(screen, []);
       S.app.ensureFocus(screen);
       S.app.fail(error);
@@ -377,6 +388,7 @@ S.screens = (function () {
       if (loading || done) return;
       loading = true;
       var mine = round;
+      if (!grid.children.length) ui.expect(screen);
       next().then(function (part) {
         if (!screen.alive || mine !== round) return;
         loading = false;
@@ -395,9 +407,11 @@ S.screens = (function () {
         if (done && !grid.children.length) grid.appendChild(el('div', { class: 'note', text: emptyText() }));
         S.app.ensureFocus(screen);
         if (grid.children.length < AHEAD) more();
+        ui.came(screen, grid.children.length > 0);
       }).catch(function (error) {
         if (!screen.alive || mine !== round) return;
         loading = false;
+        ui.came(screen, true);
         S.app.fail(error);
       });
     }
@@ -405,6 +419,8 @@ S.screens = (function () {
       round += 1;
       loading = false;
       done = false;
+      screen.filled = false;
+      screen.awaited = 0;
       S.clear(grid);
       more();
     };
@@ -544,6 +560,7 @@ S.screens = (function () {
     var track = el('div', { class: 'tabs scroll-x' });
     var row = el('section', { class: 'row hidden' }, [el('h2', { text: title }), track]);
     screen.main.appendChild(row);
+    ui.expect(screen);
     S.seerr.genres(mediaType).then(function (genres) {
       if (!screen.alive) return;
       byUse(genres.map(function (genre) {
@@ -557,8 +574,12 @@ S.screens = (function () {
         }, 'tab'));
       });
       ui.arrive(row).classList.toggle('hidden', !genres.length);
+      ui.came(screen, genres.length > 0);
       S.app.ensureFocus(screen);
-    }).catch(S.app.fail);
+    }).catch(function (error) {
+      ui.came(screen, false);
+      S.app.fail(error);
+    });
   }
 
   function discover() {
@@ -586,20 +607,22 @@ S.screens = (function () {
     screen.body.appendChild(field);
     screen.body.appendChild(results);
     var last = '';
+    var scope = null; // what the rows take for their screen
 
     function run() {
       var term = field.input.value.trim();
       if (!term || term === last) return;
       last = term;
       if (S.game.isWord(term)) setTimeout(S.game.open, 0); // when the field has let go of the focus
+      if (scope) ui.stopWaiting(scope);
       S.clear(results);
-      var scope = { body: results, el: screen.el, alive: true };
+      var mine = scope = { body: results, el: screen.el, alive: true };
       var current = function () { return screen.alive && term === last; };
       var found = S.jf.search(term);
       var wrap = function (promise) {
-        return promise.then(function (x) { scope.alive = current(); return x; });
+        return promise.then(function (x) { mine.alive = current(); return x; });
       };
-      ui.row(scope, S.t('search.inLibrary'), wrap(found), ui.jellyfinCard);
+      ui.row(mine, S.t('search.inLibrary'), wrap(found), ui.jellyfinCard);
       if (S.seerr.session()) {
         var others = Promise.all([S.seerr.search(term), found.catch(function () { return []; })]).then(function (r) {
           var owned = {};
@@ -609,7 +632,7 @@ S.screens = (function () {
           });
           return r[0].filter(function (m) { return !owned[m.mediaType + m.id]; });
         });
-        ui.row(scope, S.t('search.canRequest'), wrap(others), ui.seerrCard);
+        ui.row(mine, S.t('search.canRequest'), wrap(others), ui.seerrCard);
       }
     }
     field.input.addEventListener('blur', run);
@@ -639,12 +662,14 @@ S.screens = (function () {
         }));
       }).then(function (cards) {
         if (!screen.alive) return;
+        ui.came(screen, true);
         ui.arrive(S.clear(grid));
         cards.filter(Boolean).forEach(function (card) { grid.appendChild(ui.card(card)); });
         if (!grid.children.length) grid.appendChild(el('div', { class: 'note', text: S.t('request.none') }));
         S.app.ensureFocus(screen);
-      }).catch(S.app.fail);
+      }).catch(failed(screen));
     }
+    ui.expect(screen);
     load();
     return screen;
   }
@@ -729,6 +754,7 @@ S.screens = (function () {
       S.jf.item(id).then(function (item) {
         if (!screen.alive) return;
         if (kind) screen.episodeId = null; // do not go back to the episode watched last
+        ui.came(screen, true);
         S.clear(screen.body);
         var meta = [item.ProductionYear,
           item.Type !== 'Series' && ui.fullLength(item),
@@ -759,7 +785,7 @@ S.screens = (function () {
         if (item.Type === 'Movie' || item.Type === 'Series') {
           trailerButton(screen, item.Name, parts.actions, function () { return itemTrailers(item); });
         }
-      }).catch(S.app.fail);
+      }).catch(failed(screen));
     }
 
 
@@ -780,6 +806,7 @@ S.screens = (function () {
       followPlayer();
       S.player.saved().then(function () { if (screen.alive) render(); });
     };
+    ui.expect(screen);
     render();
     return screen;
   }
@@ -806,13 +833,14 @@ S.screens = (function () {
     markButtons(item, parts.actions, render);
     parts.below.appendChild(tabs);
     parts.below.appendChild(episodes);
+    episodes.appendChild(ui.sofa('small'));
 
     var shown = null;
     function showSeason(season) {
       if (shown === season.Id) return;
       shown = season.Id;
       screen.seasonId = season.Id;
-      S.clear(episodes).appendChild(el('div', { class: 'note', text: S.t('common.loading') }));
+      if (!episodes.querySelector('.sofa')) S.clear(episodes).appendChild(ui.sofa('small'));
       S.jf.episodes(item.Id, season.Id).then(function (list) {
         if (!screen.alive || shown !== season.Id) return;
         ui.arrive(S.clear(episodes));
@@ -835,7 +863,13 @@ S.screens = (function () {
           episodes.appendChild(line);
           if (screen.episodeId === episode.Id && S.app.top() === screen) S.nav.focus(line);
         });
-      }).catch(S.app.fail);
+      }).catch(function (error) {
+        if (shown === season.Id) {
+          shown = null; // so that the same season can be tried again
+          S.clear(episodes);
+        }
+        S.app.fail(error);
+      });
     }
 
     S.jf.seasons(item.Id).then(function (seasons) {
@@ -848,8 +882,12 @@ S.screens = (function () {
         return s.IndexNumber !== 0 && s.UserData && s.UserData.UnplayedItemCount > 0;
       })[0] || seasons[0];
       if (first) showSeason(first);
+      else S.clear(episodes);
       S.app.ensureFocus(screen);
-    }).catch(S.app.fail);
+    }).catch(function (error) {
+      S.clear(episodes);
+      S.app.fail(error);
+    });
   }
 
   /* ---------- details for something in Seerr ---------- */
@@ -862,6 +900,7 @@ S.screens = (function () {
       Promise.all([S.seerr.details(mediaType, tmdbId), S.seerr.country()]).then(function (found) {
         var media = found[0];
         if (!screen.alive) return;
+        ui.came(screen, true);
         S.clear(screen.body);
         var info = media.mediaInfo;
         var parts = detailLayout(screen, {
@@ -900,8 +939,9 @@ S.screens = (function () {
         trailerButton(screen, media.title || media.name, parts.actions, function () {
           return S.seerr.trailers(mediaType, media.id, media);
         });
-      }).catch(S.app.fail);
+      }).catch(failed(screen));
     }
+    ui.expect(screen);
     render();
     return screen;
   }

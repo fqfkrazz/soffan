@@ -40,7 +40,7 @@ S.player = (function () {
     S.sound.stop(true);
     plays += 1;
     last = { item: item, from: S.app.top() };
-    var spinner = S.el('div', { class: 'spinner', text: S.t('common.loading') });
+    var spinner = S.ui.sofa('spinner');
     var subtitle = S.el('div', { class: 'subtitle' });
 
     // The controls: a timeline with buttons below. Shown only after a key press.

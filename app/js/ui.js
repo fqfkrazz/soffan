@@ -111,6 +111,46 @@ S.ui = {
     return node;
   },
 
+  /* The sofa that hops while something loads. 'small' is for one among other things, and not in the middle of the screen. */
+  sofa: function (className, text) {
+    return S.el('div', { class: 'sofa ' + className }, [
+      S.el('img', { src: 'css/sofa-still.svg', alt: '' }), S.el('span', { text: text || S.t('common.loading') })
+    ]);
+  },
+
+  /*
+   * A page with nothing to show yet has the sofa in the middle, and the titles of its rows are not seen. expect() is called
+   * for each thing the page waits for, and came() when it is here. The sofa leaves with the first that has something
+   * to show, otherwise with the last.
+   */
+  expect: function (screen) {
+    if (screen.filled) return;
+    screen.awaited = (screen.awaited || 0) + 1;
+    if (screen.sofa) return;
+    screen.sofa = screen.el.appendChild(S.ui.sofa('big'));
+    screen.body.classList.add('waiting');
+  },
+  came: function (screen, something) {
+    if (screen.filled) return;
+    screen.awaited -= 1;
+    screen.filled = something;
+    if (something || !screen.awaited) S.ui.stopWaiting(screen);
+  },
+  stopWaiting: function (screen) {
+    var sofa = screen.sofa;
+    if (!sofa) return;
+    screen.sofa = null;
+    screen.body.classList.remove('waiting');
+    [].forEach.call(screen.body.querySelectorAll('.row'), S.ui.arrive);
+    // It fades away from as much as there is to see of it, which is nothing when the answer was quick.
+    sofa.style.opacity = getComputedStyle(sofa).opacity;
+    sofa.style.animation = 'none';
+    sofa.getBoundingClientRect();
+    sofa.style.transition = 'opacity 0.2s';
+    sofa.style.opacity = 0;
+    setTimeout(function () { if (sofa.parentNode) sofa.parentNode.removeChild(sofa); }, 250);
+  },
+
   /* A picture that fades in when it has loaded. */
   image: function (url) {
     var image = S.el('img', { class: 'loading', alt: '' });
@@ -305,11 +345,18 @@ S.ui = {
    * again. The old cards stay until the new ones are here.
    */
   row: function (screen, title, promise, toCard, showAll) {
-    var track = S.el('div', { class: 'track scroll-x' }, [S.el('div', { class: 'note', text: S.t('common.loading') })]);
+    var track = S.el('div', { class: 'track scroll-x' }, [S.ui.sofa('small')]);
     var row = S.el('section', { class: 'row' }, [S.el('h2', { text: title }), track]);
     var shown = null;
     var round = 0; // only the latest load counts
+    var awaited = true;
     screen.body.appendChild(row);
+    S.ui.expect(screen);
+
+    function came(something) {
+      if (awaited) S.ui.came(screen, something);
+      awaited = false;
+    }
 
     function fill(items) {
       var onTop = S.app.top() === screen;
@@ -333,6 +380,7 @@ S.ui = {
           else screen.lastFocus = card;
         }
       }
+      came(items.length > 0);
       S.app.ensureFocus(screen);
     }
 
@@ -343,6 +391,7 @@ S.ui = {
       }).catch(function (error) {
         if (!screen.alive || mine !== round || shown) return;
         S.clear(track).appendChild(S.el('div', { class: 'note error', text: error.message }));
+        came(true);
       });
     };
     row.load(promise);

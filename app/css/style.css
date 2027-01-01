@@ -32,6 +32,23 @@ body.playing #background, body.playing #scene { display: none; }
 .arriving { animation: arrive 0.35s ease-out; }
 img.loading { opacity: 0; transition: opacity 0.3s; }
 img.loaded { opacity: 1; }
+/*
+ * The sofa hops while something loads. It stays out of sight for the first half second, so that it does not flash by
+ * when the answer is quick. Only transform and opacity change, so it keeps moving while the TV is busy with the answer.
+ */
+@keyframes hop {
+  0%, 50%, 100% { transform: translateY(0) rotate(0deg) scale(1.06, 0.9); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  25% { transform: translateY(-17%) rotate(-8deg) scale(0.98, 1.03); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+  75% { transform: translateY(-17%) rotate(8deg) scale(0.98, 1.03); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+}
+.sofa {
+  position: absolute; left: 0; right: 0; top: 440px; text-align: center; font-size: 30px; color: #d4d8e6;
+  text-shadow: 0 0 8px #000; pointer-events: none; animation: arrive 0.4s ease-out 0.5s both;
+}
+.sofa img { display: block; width: 240px; height: 201px; margin: 0 auto 24px; transform-origin: 50% 90%; animation: hop 1.5s infinite; }
+.sofa.small { position: static; padding: 18px 10px 10px; text-align: left; font-size: 26px; color: #b4bace; text-shadow: none; }
+.sofa.small img { display: inline-block; width: 84px; height: 70px; margin: 0 22px 0 6px; vertical-align: middle; }
+.waiting .row { visibility: hidden; } /* only titles so far */
 /* What comes and goes by itself fades away too. */
 .osd, .offer, .info, .up-next, #toast { transition: opacity 0.25s, visibility 0s; }
 .osd.hidden, .offer.hidden, .info.hidden, .up-next.hidden, #toast.hidden {
@@ -161,7 +178,6 @@ p { margin-bottom: 20px; line-height: 1.4; }
 
 .player { color: #fff; }
 .video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; }
-.spinner { position: absolute; left: 0; right: 0; top: 500px; text-align: center; font-size: 36px; }
 .subtitle {
   position: absolute; left: 160px; right: 160px; bottom: 80px; text-align: center; white-space: pre-line;
   font-size: 50px; line-height: 1.3; text-shadow: 0 0 6px #000, 0 0 6px #000, 2px 2px 3px #000;
@@ -249,7 +265,8 @@ p { margin-bottom: 20px; line-height: 1.4; }
 .game-text h1 { font-size: 90px; color: #ffd866; }
 #splash { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 20; background: #10121a; transition: opacity 0.3s; }
 #splash.leaving { opacity: 0; }
-#splash img { position: absolute; left: 720px; top: 340px; width: 480px; height: 402px; }
+#splash img { position: absolute; left: 720px; top: 340px; width: 480px; height: 402px; transition: transform 0.3s; }
+#splash.leaving img { transform: scale(0.5); } /* as large as the one that waits for the first titles, in the same place */
 .show-all .art { background: #1a1e2b; }
 .show-all .art-title { top: 140px; font-size: 28px; color: #eef0f6; }
 .trailer { background: #000; }

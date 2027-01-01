@@ -78,12 +78,16 @@ S.order = (function () {
         fill();
       })
     ].forEach(function (n) { page.body.appendChild(n); });
+    list.appendChild(S.ui.sofa('small'));
     loaded.then(function (found) {
       if (!page.alive) return;
       entries = found;
       fill();
       S.app.ensureFocus(page);
-    }).catch(S.app.fail);
+    }).catch(function (error) {
+      S.clear(list);
+      S.app.fail(error);
+    });
     return page;
   }
 

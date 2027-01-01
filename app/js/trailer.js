@@ -14,7 +14,7 @@ S.trailer = (function () {
     var frame = null;
     var loadTimer = null;
     var osdTimer = null;
-    var spinner = S.el('div', { class: 'spinner', text: S.t('trailer.loading') });
+    var spinner = S.ui.sofa('spinner', S.t('trailer.loading'));
     var osd = S.el('div', { class: 'osd' }, [
       S.el('div', { class: 'osd-title', text: S.t('trailer.title', { title: title }) }),
       S.el('div', { class: 'osd-hint', text: S.t('trailer.keys') })
