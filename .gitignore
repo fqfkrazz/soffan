@@ -3,6 +3,18 @@ test/shots/
 desktop/dist/
 desktop/shots/
 
+# made by android/prepare.js and Gradle
+android/version.txt
+android/app/src/main/assets/app/
+android/app/src/main/assets/trailer*
+android/.gradle/
+android/build/
+android/app/build/
+android/shots/
+android/*.apk
+*.jks
+*.keystore
+
 # made by tools/build.js and bridge/share.js
 app/js/languages.js
 bridge/share/

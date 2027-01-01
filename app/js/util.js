@@ -94,6 +94,20 @@ S.query = function (params) {
   return parts.length ? '?' + parts.join('&') : '';
 };
 
+/* What an answer from a server gives: its data, or an error that says what the server said. */
+S.readAnswer = function (status, text, raw) {
+  var data = text;
+  if (!raw) {
+    try { data = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
+  }
+  if (status >= 200 && status < 300) return data;
+  var detail = data && typeof data === 'object' && (data.message || data.error);
+  var error = new Error(detail || S.t('error.status', { status: status }));
+  error.status = status;
+  error.reason = data && data.reason;
+  throw error;
+};
+
 S.request = function (options) {
   return new Promise(function (resolve, reject) {
     var xhr = new XMLHttpRequest();
@@ -105,24 +119,17 @@ S.request = function (options) {
     });
     if (options.body !== undefined) xhr.setRequestHeader('Content-Type', 'application/json');
 
-    function fail(message, status, reason) {
+    function fail(message) {
       var error = new Error(message);
-      error.status = status;
-      error.reason = reason;
+      error.status = 0;
       reject(error);
     }
     xhr.onload = function () {
-      var data = xhr.responseText;
-      if (!options.raw) {
-        try { data = data ? JSON.parse(data) : null; } catch (e) { /* not JSON */ }
-      }
       if (options.onHeaders) options.onHeaders(function (name) { return xhr.getResponseHeader(name); });
-      if (xhr.status >= 200 && xhr.status < 300) return resolve(data);
-      var detail = data && typeof data === 'object' && (data.message || data.error);
-      fail(detail || S.t('error.status', { status: xhr.status }), xhr.status, data && data.reason);
+      try { resolve(S.readAnswer(xhr.status, xhr.responseText, options.raw)); } catch (error) { reject(error); }
     };
-    xhr.onerror = function () { fail(S.t('error.unreachable'), 0); };
-    xhr.ontimeout = function () { fail(S.t('error.timeout'), 0); };
+    xhr.onerror = function () { fail(S.t('error.unreachable')); };
+    xhr.ontimeout = function () { fail(S.t('error.timeout')); };
     xhr.send(options.body === undefined ? null : JSON.stringify(options.body));
   });
 };

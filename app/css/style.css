@@ -245,6 +245,7 @@ p { margin-bottom: 20px; line-height: 1.4; }
  * On a computer. The window is made to hold 1920x1080 by zooming (desktop/main.js), and the page is in the middle
  * when the window has another shape. The film may use all of it.
  */
+.on-android body { position: absolute; left: 0; top: 0; } /* moves up for the keyboard, see android */
 .on-desktop { width: 100%; height: 100%; background: #10121a; cursor: default; user-select: none; }
 .on-desktop body { position: absolute; left: 50%; top: 50%; margin: -540px 0 0 -960px; }
 .on-desktop .video, .on-desktop .trailer-frame { position: fixed; width: 100vw; height: 100vh; }

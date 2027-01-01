@@ -1,6 +1,6 @@
 /*
- * What plays the film: Samsung's AVPlay on a Samsung TV and <video> on a computer. player.js has the controls and
- * knows nothing about which one it is.
+ * What plays the film: Samsung's AVPlay on a Samsung TV, <video> on a computer and ExoPlayer on Google TV. player.js
+ * has the controls and knows nothing about which one it is.
  *
  * A player has canSelectAudio, profile, load(url, startMs), play, pause, isPaused, seek(ms, done), now, position,
  * duration, selectAudio(ordinal), suspend, restore and stop. One with volume(step) has a volume of its own.
@@ -13,6 +13,11 @@ S.video = (function () {
   var SUBTITLES = TEXT_SUBTITLES.map(function (f) { return { Format: f, Method: 'External' }; })
     .concat(PICTURE_SUBTITLES.map(function (f) { return { Format: f, Method: 'Encode' }; }));
   var EIGHT_BITS = { Condition: 'LessThanEqual', Property: 'VideoBitDepth', Value: '8', IsRequired: false };
+  // Dolby Vision without anything else to fall back on gets the wrong colours on what does not know it.
+  var NOT_ONLY_DOLBY = {
+    Condition: 'EqualsAny', Property: 'VideoRangeType', IsRequired: false,
+    Value: 'SDR|HDR10|HDR10Plus|HLG|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithHLG|DOVIWithSDR'
+  };
 
   /* What a Samsung TV can play as it is. Everything else is converted by Jellyfin. No DTS or TrueHD. */
   var SAMSUNG = {
@@ -54,14 +59,36 @@ S.video = (function () {
       }],
       CodecProfiles: [
         { Type: 'Video', Codec: 'h264', Conditions: [EIGHT_BITS, { Condition: 'NotEquals', Property: 'IsInterlaced', Value: 'true', IsRequired: false }] },
-        // Dolby Vision without anything else to fall back on gets the wrong colours.
-        { Type: 'Video', Codec: 'hevc', Conditions: [{
-          Condition: 'EqualsAny', Property: 'VideoRangeType', IsRequired: false,
-          Value: 'SDR|HDR10|HDR10Plus|HLG|DOVIWithHDR10|DOVIWithHDR10Plus|DOVIWithHLG|DOVIWithSDR'
-        }] },
+        { Type: 'Video', Codec: 'hevc', Conditions: [NOT_ONLY_DOLBY] },
         // <video> plays the first track only.
         { Type: 'VideoAudio', Conditions: [{ Condition: 'Equals', Property: 'IsSecondaryAudio', Value: 'false', IsRequired: false }] }
       ],
+      SubtitleProfiles: SUBTITLES
+    };
+  }
+
+  /* What this Google TV can play. Android knows, and it also depends on what the sound goes to. */
+  function androidProfile(can) {
+    function has(list, name) { return list.indexOf(name) !== -1; }
+    var pictures = can.video.filter(function (name) { return name !== 'dovi'; });
+    var limits = pictures.filter(function (name) { return !has(can.big, name); }).map(function (name) {
+      return { Type: 'Video', Codec: name, Conditions: [{ Condition: 'LessThanEqual', Property: 'Width', Value: '1920', IsRequired: false }] };
+    });
+    limits.push({ Type: 'Video', Codec: 'h264', Conditions: [EIGHT_BITS] });
+    if (!can.tenBits) limits.push({ Type: 'Video', Codec: 'hevc', Conditions: [EIGHT_BITS] });
+    if (!has(can.video, 'dovi')) limits.push({ Type: 'Video', Codec: 'hevc', Conditions: [NOT_ONLY_DOLBY] });
+    return {
+      MaxStreamingBitrate: 120000000,
+      DirectPlayProfiles: [{
+        Type: 'Video', Container: 'mp4,m4v,mov,mkv,webm,ts,mpegts,avi,mpg,mpeg',
+        VideoCodec: pictures.join(), AudioCodec: can.audio.join()
+      }],
+      TranscodingProfiles: [{
+        Type: 'Video', Container: 'ts', Protocol: 'hls', Context: 'Streaming', MaxAudioChannels: '6',
+        // The first is what Jellyfin converts to, and the others may pass unchanged.
+        VideoCodec: has(pictures, 'hevc') ? 'h264,hevc' : 'h264', AudioCodec: has(can.audio, 'ac3') ? 'aac,ac3' : 'aac'
+      }],
+      CodecProfiles: limits,
       SubtitleProfiles: SUBTITLES
     };
   }
@@ -137,6 +164,72 @@ S.video = (function () {
         screensaver(true);
         try { av.stop(); } catch (e) {}
         try { av.close(); } catch (e) {}
+      }
+    };
+  }
+
+  var films = 0; // every film gets a number, so that news about an old one is not taken for the next
+
+  /* The player behind the page (android/.../FilmPlayer.java). It tells how it goes a few times a second. */
+  function behind(events) {
+    var own = S.host.video;
+    var mine = 0;
+    var starting = null; // { resolve, reject } until the film plays
+    var seeked = null;
+    var state = null;
+    own.listen(function (news) {
+      if (!mine || news.load !== mine) return;
+      var waiting = starting;
+      if (news.name === 'state') {
+        state = news;
+        state.at = Date.now();
+      } else if (news.name === 'ready') {
+        starting = null;
+        if (waiting) waiting.resolve();
+      } else if (news.name === 'buffering') events.buffering(true);
+      else if (news.name === 'playing') events.buffering(false);
+      else if (news.name === 'seeked') {
+        var done = seeked;
+        seeked = null;
+        if (done) done();
+      } else if (news.name === 'ended') events.ended();
+      else if (news.name === 'error') {
+        var error = new Error(S.t('player.playbackError', { code: news.code }));
+        starting = null;
+        if (waiting) waiting.reject(error);
+        else events.error(error);
+      }
+    });
+    return {
+      canSelectAudio: true,
+      profile: androidProfile(own.can),
+      load: function (url, startMs) {
+        mine = ++films;
+        state = { position: startMs || 0, duration: 0, paused: false, moving: false, now: [], at: Date.now() };
+        return new Promise(function (resolve, reject) {
+          starting = { resolve: resolve, reject: reject };
+          own.load(mine, url, startMs);
+        });
+      },
+      play: function () { state.paused = false; own.play(); },
+      pause: function () { state.paused = true; own.pause(); },
+      isPaused: function () { return !!state && state.paused; },
+      seek: function (ms, done) { seeked = done; own.seek(ms); },
+      now: function () { return state ? state.now : []; },
+      /* Also between the news, or the subtitles would be late. */
+      position: function () {
+        if (!state) return 0;
+        return state.position + (state.moving && !state.paused ? Math.min(1000, Date.now() - state.at) : 0);
+      },
+      duration: function () { return state ? state.duration : 0; },
+      selectAudio: function (ordinal) { own.audio(ordinal); },
+      suspend: function () { this.pause(); },
+      restore: function () {},
+      stop: function () {
+        if (mine && mine === films) own.stop(); // or it is the next film that plays
+        mine = 0;
+        state = null;
+        starting = null;
       }
     };
   }
@@ -255,6 +348,7 @@ S.video = (function () {
   return {
     /* events has buffering(on), ended() and error(error). container is what the picture is put in. */
     open: function (events, container) {
+      if (S.host.video) return behind(events);
       return window.webapis && window.webapis.avplay ? avplay(events) : html(events, container);
     }
   };

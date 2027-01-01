@@ -1,13 +1,14 @@
 /*
  * The bridge to Seerr inside the app (service/bridge.js), for those without one on a server. It runs in
  * the TV's background service, which comes and goes, so every call makes sure that it is there. On a computer
- * it runs in the program around the app (desktop/services.js).
+ * it runs in the program around the app (desktop/services.js). The app for Google TV makes the calls itself.
  * Only this app can use it: it is open to this device only, and every call needs a key made for this run.
  */
 'use strict';
 
 S.bridge = (function () {
   var ANSWER_PORT = 'soffan.bridge.answer';
+  var SESSION = 'X-Soffan-Session'; // the header with Seerr's cookie, see seerr.js
   var WAITS = [3000, 4000, 6000]; // how long each attempt to start it gets
   var PING_EVERY = 200;
   var TIMEOUT = 25000; // longer than the bridge itself waits for Seerr
@@ -74,8 +75,19 @@ S.bridge = (function () {
     return pingUntil(Date.now() + WAITS[attempt]).then(function (there) { return there || start(seerr, attempt + 1); });
   }
 
+  /* Without a bridge: the same call, by what is around the app. */
+  function direct(seerr, options) {
+    var token = (options.headers || {})[SESSION];
+    var body = options.body === undefined ? undefined : JSON.stringify(options.body);
+    return S.host.seerr(seerr, options.method, options.path, token, body).then(function (answer) {
+      if (options.onHeaders) options.onHeaders(function (name) { return name === SESSION && answer.token || null; });
+      return S.readAnswer(answer.status, answer.body);
+    });
+  }
+
   /* Gives a promise that is done when the bridge to this Seerr answers. */
   function ready(seerr) {
+    if (S.host.seerr) return Promise.resolve(true);
     if (starting && starting.seerr === seerr) return starting.promise;
     var known = settings && settings.seerr === seerr;
     var mine = {
@@ -89,13 +101,14 @@ S.bridge = (function () {
   }
 
   return {
-    available: function () { return !!(window.crypto && (S.host.launch || window.tizen && window.tizen.ApplicationControl)); },
+    available: function () { return !!(window.crypto && (S.host.launch || S.host.seerr || window.tizen && window.tizen.ApplicationControl)); },
     ready: ready,
     /* For the other things that the service can do. */
     launchService: launch,
     problem: function () { return problem; },
     /* Like S.request, with options.path instead of a url. */
     request: function (seerr, options) {
+      if (S.host.seerr) return direct(seerr, options);
       // Whether the call never got to Seerr. Only then is it safe to send something that changes things again.
       function unsent(error) { return error.status === 0 && error.unsent || error.status === 503 && error.reason === 'closing'; }
       function send() {
@@ -115,6 +128,9 @@ S.bridge = (function () {
         throw error;
       });
     },
-    trailerUrl: function (id) { return settings ? origin() + '/trailer/' + id : null; }
+    trailerUrl: function (id) {
+      if (S.host.trailerUrl) return S.host.trailerUrl(id);
+      return settings ? origin() + '/trailer/' + id : null;
+    }
   };
 })();

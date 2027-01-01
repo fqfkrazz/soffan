@@ -20,17 +20,12 @@ S.network = (function () {
   function clean(name) { return name.replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); }
 
   /*
-   * On a computer the program around the app does the asking. Windows waits so long for an address where nobody
-   * answers that the browser would run out of connections, and everything else would have to wait too.
+   * What is around the app does the asking, except on a Samsung TV. Windows waits so long for an address where
+   * nobody answers that the browser would run out of connections, and everything else would have to wait too.
    */
   function ask(address, path) {
     if (!S.host.probe) return S.request({ url: 'http://' + address + path, timeout: TIMEOUT });
-    return S.host.probe(address, path, TIMEOUT).then(function (answer) {
-      var data = null;
-      try { data = JSON.parse(answer.body); } catch (e) { /* something else than what is looked for */ }
-      if (answer.status >= 200 && answer.status < 300) return data;
-      throw Object.assign(new Error(data && data.message || ''), { status: answer.status });
-    });
+    return S.host.probe(address, path, TIMEOUT).then(function (answer) { return S.readAnswer(answer.status, answer.body); });
   }
 
   /* Each gives a promise of the server's name, or null when it is something else that answers. */

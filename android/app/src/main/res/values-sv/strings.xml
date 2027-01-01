@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="old_webview">Soffan behöver en nyare Android System WebView. Uppdatera den i appbutiken på TV:n.</string>
+</resources>

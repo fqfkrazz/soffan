@@ -123,17 +123,11 @@ function trailerPlayer() {
   });
 }
 
-function trailerPage(res, id) {
-  var nonce = crypto.randomBytes(16).toString('base64');
-  res.writeHead(200, {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'strict-origin-when-cross-origin', // YouTube refuses to play without a referrer
-    'Content-Security-Policy': "default-src 'none'; script-src 'nonce-" + nonce + "' https://www.youtube.com; " +
-      "style-src 'nonce-" + nonce + "'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'"
-  });
-  res.end([
+/* Gives { html, policy }. The app for Google TV has the same page, see android/prepare.js. */
+function trailer(id, nonce) {
+  var policy = "default-src 'none'; script-src 'nonce-" + nonce + "' https://www.youtube.com; " +
+    "style-src 'nonce-" + nonce + "'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'";
+  var html = [
     '<!DOCTYPE html>',
     '<html lang="en"><head><meta charset="utf-8"><title>Trailer</title>',
     '<style nonce="' + nonce + '">html,body,iframe{display:block;margin:0;width:100%;height:100%;border:0;overflow:hidden;background:#000}</style>',
@@ -141,7 +135,20 @@ function trailerPage(res, id) {
     '<script nonce="' + nonce + '">(' + trailerPlayer + ')();</script>',
     '<script nonce="' + nonce + '" src="https://www.youtube.com/iframe_api"></script>',
     '</body></html>'
-  ].join('\n'));
+  ].join('\n');
+  return { html: html, policy: policy };
+}
+
+function trailerPage(res, id) {
+  var page = trailer(id, crypto.randomBytes(16).toString('base64'));
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin', // YouTube refuses to play without a referrer
+    'Content-Security-Policy': page.policy
+  });
+  res.end(page.html);
 }
 
 function sharedFile(req, res, folder, name) {
@@ -227,8 +234,8 @@ function create(options) {
     var get = req.method === 'GET';
 
     // The trailer page runs YouTube's script, so it must not know the key.
-    var trailer = get && path.match(/^\/trailer\/([\w-]{6,20})$/);
-    if (trailer) return trailerPage(res, trailer[1]);
+    var wanted = get && path.match(/^\/trailer\/([\w-]{6,20})$/);
+    if (wanted) return trailerPage(res, wanted[1]);
 
     if (options.key) {
       if (path.indexOf('/' + options.key + '/') !== 0) return refuse(req, res, 404, 'Not forwarded');
@@ -245,6 +252,7 @@ function create(options) {
 }
 
 module.exports = create;
+module.exports.trailer = trailer;
 
 if (require.main === module) {
   var target = process.env.SEERR_URL || 'http://localhost:5055';
