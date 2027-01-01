@@ -3,7 +3,7 @@
 
 S.about = (function () {
   var el = S.el;
-  var NEWS = ['newsWhere', 'newsArrange', 'newsBackground', 'newsHomeScreen', 'newsHidden'];
+  var NEWS = ['newsEverywhere', 'newsWhere', 'newsArrange', 'newsBackground', 'newsHidden'];
   // TMDB wants these words, so they are not translated. See https://developer.themoviedb.org/docs/faq
   var TMDB = 'This product uses the TMDB API but is not endorsed or certified by TMDB.';
   var PER_CALL = 500;
