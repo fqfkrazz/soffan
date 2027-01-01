@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="120 66 272 228">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a5b"/><stop offset=".5" stop-color="#e64980"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs>
+  <style>
+    #sofa { transform-origin: 256px 264px; animation: sit 4s ease-in-out infinite; }
+    #play { transform-origin: 262px 147px; animation: beat 4s ease-in-out infinite; }
+    @keyframes sit { 0%, 30%, 100% { transform: none; } 8% { transform: scale(1.03, 0.92); } 16% { transform: scale(0.99, 1.03); } 23% { transform: scale(1.005, 0.99); } }
+    @keyframes beat { 0%, 36%, 64%, 100% { transform: none; } 50% { transform: scale(1.25); } }
+  </style>
+  <g id="sofa">
+    <g fill="url(#g)">
+      <path d="M176 176 v-46 a34 34 0 0 1 34-34 h92 a34 34 0 0 1 34 34 v46 a30 30 0 0 0-22 29 v7 h-116 v-7 a30 30 0 0 0-22-29z"/>
+      <path d="M150 206 a19 19 0 0 1 38 0 v24 h136 v-24 a19 19 0 0 1 38 0 v40 a18 18 0 0 1-18 18 h-176 a18 18 0 0 1-18-18z"/>
+    </g>
+    <path id="play" d="M241 128 q0-8 7-4 l32 19 q7 4 0 8 l-32 19 q-7 4-7-4z" fill="#fff"/>
+  </g>
+</svg>

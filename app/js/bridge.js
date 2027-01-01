@@ -1,0 +1,114 @@
+/*
+ * The bridge to Seerr inside the app (service/bridge.js), for those without one on a server. It runs in
+ * the TV's background service, which comes and goes, so every call makes sure that it is there.
+ * Only this app can use it: it is open to this TV only, and every call needs a key made for this run.
+ */
+'use strict';
+
+S.bridge = (function () {
+  var ANSWER_PORT = 'soffan.bridge.answer';
+  var WAITS = [3000, 4000, 6000]; // how long each attempt to start it gets
+  var PING_EVERY = 200;
+  var TIMEOUT = 25000; // longer than the bridge itself waits for Seerr
+
+  var settings = null; // { port, key, seerr }
+  var starting = null;
+  var listening = false;
+  var problem = ''; // what the service said when it could not start
+
+  function origin() { return 'http://127.0.0.1:' + settings.port; }
+
+  function random(bytes) { return [].slice.call(window.crypto.getRandomValues(new Uint8Array(bytes))); }
+  function makeSettings(seerr) {
+    var two = random(2);
+    return {
+      port: 49152 + (two[0] * 256 + two[1]) % 16000,
+      key: random(16).map(function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''),
+      seerr: seerr
+    };
+  }
+
+  function listen() {
+    if (listening) return;
+    try {
+      window.tizen.messageport.requestLocalMessagePort(ANSWER_PORT).addMessagePortListener(function (data) {
+        var answer = data && data[0] ? String(data[0].value) : '';
+        // The port is free for any app now, so nothing more may be sent there.
+        if (settings && answer === 'gone ' + settings.port) settings = null;
+        else if (!/^gone /.test(answer)) problem = answer.slice(0, 120);
+      });
+      listening = true;
+    } catch (e) { /* then there is just no reason to show */ }
+  }
+
+  function launch() {
+    var app = window.tizen.application;
+    var control = new window.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default', null, null, null,
+      [new window.tizen.ApplicationControlData('soffan.bridge', [JSON.stringify(settings)])]);
+    listen();
+    app.launchAppControl(control, app.getCurrentApplication().appInfo.packageId + '.service', function () {},
+      function (error) { problem = error.name; });
+  }
+
+  function ping() {
+    if (!settings) return Promise.resolve(false);
+    return S.request({ url: origin() + '/' + settings.key + '/soffan', timeout: 1500 })
+      .then(function (answer) { return !!answer && answer.soffan === true; }, function () { return false; });
+  }
+  function pingUntil(end) {
+    return ping().then(function (there) {
+      if (there || Date.now() > end) return there;
+      return new Promise(function (resolve) { setTimeout(resolve, PING_EVERY); }).then(function () { return pingUntil(end); });
+    });
+  }
+
+  /* A new port for every new attempt, in case something else on the TV uses the first one. */
+  function start(seerr, attempt) {
+    if (attempt === WAITS.length) {
+      throw new Error(S.t('error.bridgeStart', { reason: problem || S.t('common.unknown') }));
+    }
+    if (!settings || attempt || settings.seerr !== seerr) settings = makeSettings(seerr);
+    launch();
+    return pingUntil(Date.now() + WAITS[attempt]).then(function (there) { return there || start(seerr, attempt + 1); });
+  }
+
+  /* Gives a promise that is done when the bridge to this Seerr answers. */
+  function ready(seerr) {
+    if (starting && starting.seerr === seerr) return starting.promise;
+    var known = settings && settings.seerr === seerr;
+    var mine = {
+      seerr: seerr,
+      promise: (known ? ping() : Promise.resolve(false)).then(function (there) { return there || start(seerr, 0); })
+    };
+    var done = function () { if (starting === mine) starting = null; };
+    starting = mine;
+    mine.promise.then(done, done);
+    return mine.promise;
+  }
+
+  return {
+    available: function () { return !!(window.tizen && window.tizen.ApplicationControl && window.crypto); },
+    ready: ready,
+    /* Like S.request, with options.path instead of a url. */
+    request: function (seerr, options) {
+      function send() {
+        if (!settings) return Promise.reject(Object.assign(new Error(S.t('error.unreachable')), { status: 0 }));
+        return S.request(Object.assign({ timeout: TIMEOUT }, options, { url: origin() + '/' + settings.key + options.path }));
+      }
+      function sendWhenReady(again) {
+        return ready(seerr).then(send).catch(function (error) {
+          if (error.status === 0 && again) return sendWhenReady(false);
+          throw error;
+        });
+      }
+      // Something that changes things is sent once only, so the bridge has to be there first.
+      var reads = options.method === 'GET';
+      if (!reads || starting || !settings || settings.seerr !== seerr) return sendWhenReady(reads);
+      return send().catch(function (error) {
+        if (error.status === 0) return sendWhenReady(true);
+        throw error;
+      });
+    },
+    trailerUrl: function (id) { return settings ? origin() + '/trailer/' + id : null; }
+  };
+})();

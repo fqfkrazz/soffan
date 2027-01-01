@@ -1,0 +1,31 @@
+# Runs bridge.js next to Seerr on a systemd server. See README.
+[Unit]
+Description=Soffan bridge (TV to Seerr)
+Wants=network-online.target
+After=network-online.target seerr.service
+
+[Service]
+Environment=SEERR_URL=http://127.0.0.1:5055
+Environment=PORT=5056
+ExecStart=/usr/bin/node /opt/soffan-bridge/bridge.js
+Restart=always
+RestartSec=5
+
+# A throwaway user with no rights and no writable files.
+DynamicUser=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+UMask=0077
+
+# IPv4 only: a server often has a public IPv6 address, and the bridge is for the home network.
+RestrictAddressFamilies=AF_INET
+
+[Install]
+WantedBy=multi-user.target

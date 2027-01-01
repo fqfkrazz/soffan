@@ -1,0 +1,169 @@
+# Soffan
+
+Jellyfin (watch) and Seerr (request) in one app for Samsung TVs. *Soffan* is Swedish for *the sofa*.
+
+[På svenska](README.sv.md) · [Help translate](TRANSLATING.md)
+
+**Status:** a hobby project, made for and tried on a Samsung S95B (2022, Tizen 6.5). Other models have not been tried,
+so please tell how it goes. Soffan has no ties to Jellyfin, Seerr, TMDB or Samsung.
+
+## What it does
+
+- Finds Jellyfin and Seerr on the home network, and signs in to both with your Jellyfin account
+- A home screen with what you have started, the next episodes, your own list, what has arrived of your requests,
+  recently added titles and trends
+- The library with sorting and filters, and **Surprise me** for when you cannot decide
+- **Discover**: search and browse trends, upcoming titles, top lists and genres, and request movies or single seasons
+- How much time is left on everything you have started, and when a movie ends if you start it now
+- Skips intros and recaps, goes on to the next episode, and asks if you are still there after three in a row
+- The other episodes of the season below the timeline, audio tracks, subtitles and technical information
+- Trailers from YouTube
+- What you have started next to the app's icon on the TV's home screen, on TVs that allow it
+- Several languages. It follows the TV, or you choose in the settings
+
+Nothing has to be installed on your server.
+
+## You need
+
+- Jellyfin **10.9 or newer**
+- **Seerr** or Jellyseerr connected to Jellyfin, for requests, Discover and trailers. The rest works without it
+- A Samsung TV from 2018 or later
+- A computer with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) on the same network as the TV
+- A Samsung account, for the certificate that the TV wants
+
+## Install
+
+1. On the TV: open **Apps**, type `12345` on the remote, turn on **Developer mode** and enter the computer's IP
+   address. Restart the TV.
+2. In Apps2Samsung: open **Settings > Installing > Your sources** and add the address of this page on GitHub. Soffan
+   then shows up in the catalog. You can also download `Soffan.wgt` from the latest release and install that file.
+3. Keep a copy of the certificate that Apps2Samsung makes. Updates have to be signed with the same one, otherwise the
+   app has to be uninstalled first.
+
+## The first start
+
+1. Wait 10–15 seconds while the app looks for Jellyfin, and **check that the address is yours**. Then choose **Sign in
+   with Quick Connect** and approve the code in Jellyfin on your phone or computer. No password is typed on the TV.
+2. Then comes Seerr. **Check that address too**, and choose **Connect Seerr**.
+
+If the servers are on another network or behind a domain name you enter the addresses yourself, such as
+`192.168.1.10:8096` for Jellyfin and `192.168.1.10:5055` for Seerr. Outside the home network `https` is required.
+
+## Playing
+
+- **OK** pauses and plays. **◀ ▶** go 10 seconds back or 30 forward.
+- **▼** shows the buttons below the timeline, and once more the episodes of the season.
+- **Back** closes what is on top of the picture, and then the video.
+- When a button such as **Skip the intro** shows, **OK** presses it and **Back** removes it.
+
+The skip buttons need to know where the parts are. That comes from chapters in the file with names such as Intro, Recap
+or Credits, or from the plugin [Intro Skipper](https://github.com/intro-skipper/intro-skipper) in Jellyfin. It is made
+by a third party, not by Jellyfin.
+
+## Security and privacy
+
+- Passwords are never stored. The TV keeps an access token for Jellyfin and a session for Seerr.
+- The server at the address you give for Seerr gets access to your Jellyfin account when you connect it. That is why the
+  app shows the address first, never connects by itself, and never chooses between several servers.
+- Use an ordinary Jellyfin account on the TV, not an administrator.
+- No administrator key for Seerr is used.
+- Plain `http` is allowed in the home network (and Tailscale) only. It is not encrypted there.
+- Soffan collects nothing. The statistics on the page **About Soffan** stay on the TV. Posters in Discover come from
+  TMDB, and trailers from YouTube, so they see that somebody at your address is looking.
+- What you have started can be seen on the TV's home screen by everyone who uses the TV.
+- Sign out in the settings and remove the app before you give away the TV.
+- **Developer mode** lets the computer with the address you entered install apps on the TV. Do not enter an address that
+  somebody else can get.
+
+Found a problem? See [SECURITY.md](SECURITY.md).
+
+## The bridge to Seerr
+
+The TV does not keep Seerr's session cookie. A small bridge moves it to a header that the app can store. It stores
+nothing, has no API key and lets only the app's own calls through. It runs in one of two places:
+
+- **In the app.** This is what happens when you enter Seerr's own address. The bridge runs in the TV's background
+  service, can only be reached from the TV itself, and needs a key that is made anew every time.
+- **On a server**, if the one in the app does not work on your TV. Enter the bridge's address in the app instead.
+
+<details>
+<summary>Running the bridge on a server</summary>
+
+Run it on the same machine as Seerr. **Never open port 5056 to the internet.**
+
+As a service on Linux with systemd and Node 18 or newer, as root in this folder:
+
+```
+install -d /opt/soffan-bridge
+install -m 644 app/service/bridge.js /opt/soffan-bridge/
+install -m 644 bridge/soffan-bridge.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now soffan-bridge
+```
+
+Or with Docker in the folder `app/service`, with your own address (this command has not been tried):
+
+```
+docker run -d --name soffan-bridge --restart unless-stopped \
+  --read-only --cap-drop ALL --security-opt no-new-privileges --user node \
+  -p 192.168.1.10:5056:5056 -e SEERR_URL=http://192.168.1.10:5055 \
+  -v "$PWD/bridge.js:/bridge.js:ro" node:22-alpine node /bridge.js
+```
+
+The bridge answers the app only, and only at an address or name that exists at home. If you reach it by another name,
+through a proxy with `https`, give it that name with `PUBLIC_HOST=bridge.example.com`.
+
+For trying your own builds the bridge can offer them to Apps2Samsung: run `node bridge/share.js` after packaging, copy
+the folder `bridge/share` to the bridge, and add `http://192.168.1.10:5056/soffan/apps.json` as a source. That goes
+unencrypted, so use the releases on GitHub for everything else.
+</details>
+
+## Known limits
+
+- Trends and search results cannot be sorted or filtered, because Seerr does not support it.
+- The texts in Discover's sortable lists follow the display language set in Seerr. Names in the library come from Jellyfin.
+- DTS and TrueHD are converted by Jellyfin, since the TV does not play them. Picture subtitles (PGS, DVD) are burned in.
+- Requests for 4K in Seerr are not supported.
+- **CSRF Protection** in Seerr has to be off, which is the default.
+- Languages written from right to left work, but the layout is not mirrored.
+
+## Build and test
+
+The app is plain HTML, CSS and JavaScript. It has to run in the browser of a TV from 2018 (Chromium 56, and Node 4 in
+`app/service`), so there is no `?.`, `??`, object spread, flex `gap` or CSS grid. Data from servers is only ever
+inserted as text.
+
+```
+npm install
+npx playwright install chromium
+npm test         # with simulated servers on the ports 8096, 5055 and 5056
+npm run build    # makes Soffan.wgt
+```
+
+To run the app in a browser, run `npm run texts` first and open `app/index.html` in a Chromium started with
+`--disable-web-security` and a separate profile.
+
+| Folder | What is there |
+|---|---|
+| `app/` | The app, and its background service in `app/service/` |
+| `lang/` | The texts, one file for each language |
+| `tools/build.js` | Checks the texts and packages the app |
+| `test/` | Simulated servers and the tests |
+| `bridge/` | For running the bridge on a server |
+
+To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.7.0`.
+
+## License
+
+Copyright (C) 2027 the authors of Soffan. Soffan is free software under the [GNU General Public License, version 3](LICENSE).
+You may use, change and share it. If you share a changed version, you have to share its source code under the same
+license. There is no warranty.
+
+## Thanks
+
+To [Jellyfin](https://jellyfin.org), [Seerr](https://github.com/seerr-team/seerr),
+[Intro Skipper](https://github.com/intro-skipper/intro-skipper) and
+[Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). [Litefin](https://github.com/MoazSalem/litefin) showed how
+to reach the TV's home screen, and [TizenBrew](https://github.com/reisxd/TizenBrew) that a background service can listen
+on a port. Movie data and pictures in Discover come from [TMDB](https://www.themoviedb.org). This product uses the TMDB
+API but is not endorsed or certified by TMDB.

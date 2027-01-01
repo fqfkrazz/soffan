@@ -1,0 +1,23 @@
+node_modules/
+test/shots/
+
+# made by tools/build.js and bridge/share.js
+app/js/languages.js
+bridge/share/
+.buildResult/
+*.wgt
+
+# private notes never belong in the public project
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# signing keys must never be committed
+*.p12
+*.pwd
+*.cer
+*.crt
+*.csr
+*.key
+*.pem
+profiles.xml

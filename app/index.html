@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, height=1080, user-scalable=no">
+  <!-- No inline or remote scripts, so data from a server can never run as code. -->
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' file:; base-uri 'none'; form-action 'none'">
+  <title>Soffan</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <object id="av-surface" type="application/avplayer"></object>
+  <div id="screens"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="splash"><img src="css/soffa.svg" alt=""></div>
+
+  <!-- Provided by the TV. Missing in a desktop browser, where <video> is used instead. -->
+  <script src="$WEBAPIS/webapis/webapis.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/languages.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/jellyfin.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/shelf.js"></script>
+  <script src="js/bridge.js"></script>
+  <script src="js/seerr.js"></script>
+  <script src="js/preview.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/playinfo.js"></script>
+  <script src="js/segments.js"></script>
+  <script src="js/season.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/trailer.js"></script>
+  <script src="js/about.js"></script>
+  <script src="js/screens.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

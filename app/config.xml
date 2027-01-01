@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://localhost/soffan" version="0.7.0" viewmodes="maximized">
+  <tizen:application id="SoffanTV01.Soffan" package="SoffanTV01" required_version="4.0"/>
+  <content src="index.html"/>
+  <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+  <icon src="icon.png"/>
+  <!-- The servers are chosen by the user, so their addresses cannot be listed here. -->
+  <access origin="*" subdomains="true"/>
+  <!-- A tile chosen on the TV's home screen reaches the running app without restarting it. -->
+  <tizen:app-control>
+    <tizen:src name="index.html" reload="disable"/>
+    <tizen:operation name="http://samsung.com/appcontrol/operation/eden_resume"/>
+  </tizen:app-control>
+  <tizen:service id="SoffanTV01.service" type="service">
+    <tizen:content src="service/service.js"/>
+    <tizen:name>SoffanService</tizen:name>
+    <tizen:description>Started films and series on the home screen</tizen:description>
+    <tizen:category name="http://tizen.org/category/service"/>
+  </tizen:service>
+  <tizen:metadata key="http://samsung.com/tv/metadata/use.preview" value="bg_service"/>
+  <name>Soffan</name>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+  <!-- The TV's own address, to look for the servers next to it. -->
+  <tizen:privilege name="http://developer.samsung.com/privilege/network.public"/>
+  <!-- The tiles on the home screen, and the answer from the service that sends them. -->
+  <tizen:privilege name="http://developer.samsung.com/privilege/preview"/>
+  <tizen:privilege name="http://tizen.org/privilege/messageport"/>
+  <tizen:profile name="tv-samsung"/>
+  <tizen:setting screen-orientation="landscape" context-menu="enable" background-support="disable"
+                 encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

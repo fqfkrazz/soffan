@@ -1,0 +1,4 @@
+# The same line endings everywhere, so that the package becomes the same wherever it is built.
+* text=auto eol=lf
+*.png binary
+*.webm binary

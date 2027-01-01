@@ -1,0 +1,92 @@
+# Soffan
+
+Jellyfin (titta) och Seerr (önska) i samma app för Samsung-TV.
+
+[In English](README.md), med mer om bryggan på en server och om att bygga och testa · [Hjälp till att översätta](TRANSLATING.md)
+
+**Status:** ett hobbyprojekt, gjort för och provat på en Samsung S95B (2022, Tizen 6.5). Andra modeller är inte
+provade, så berätta gärna hur det går. Soffan har ingen koppling till Jellyfin, Seerr, TMDB eller Samsung.
+
+## Det här kan den
+
+- Letar upp Jellyfin och Seerr på hemnätet, och loggar in i båda med ditt Jellyfin-konto
+- Startsida med Fortsätt titta, Nästa avsnitt, Önskat och klart att se, Min lista, Senast tillagt och trender
+- Biblioteket med sortering och filter, och **Överraska mig** när du inte kan bestämma dig
+- **Upptäck**: sök och bläddra bland trender, kommande titlar, topplistor och genrer, och önska filmer eller säsonger
+- Hur lång tid som är kvar på allt du har börjat se, och när en film slutar om du startar den nu
+- Hoppar över intro och återblick, fortsätter med nästa avsnitt, och frågar om du är kvar efter tre avsnitt i rad
+- Säsongens andra avsnitt under tidslinjen, ljudspår, undertexter och teknisk information
+- Trailers från YouTube
+- Det du har börjat se vid appens ikon på TV:ns hemskärm, på TV-apparater som tillåter det
+- Flera språk. Appen följer TV:n, eller så väljer du själv under Inställningar
+
+Inget behöver installeras på din server.
+
+## Du behöver
+
+- Jellyfin **10.9 eller nyare**
+- **Seerr** eller Jellyseerr kopplad till Jellyfin, för önskemål, Upptäck och trailers. Resten fungerar utan
+- En Samsung-TV från 2018 eller senare
+- En dator med [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) på samma nätverk som TV:n
+- Ett Samsung-konto, för certifikatet som TV:n kräver
+
+## Installera
+
+1. På TV:n: öppna **Apps**, skriv `12345` med fjärrkontrollen, slå på **Developer mode** och skriv datorns IP-adress.
+   Starta om TV:n.
+2. I Apps2Samsung: öppna **Settings > Installing > Your sources** och lägg till adressen till den här sidan på GitHub.
+   Då syns Soffan i katalogen. Du kan också hämta `Soffan.wgt` från den senaste versionen och installera den filen.
+3. Spara en kopia av certifikatet som Apps2Samsung gör. Nya versioner måste signeras med samma, annars får du
+   avinstallera appen först.
+
+## Första starten
+
+1. Vänta 10–15 sekunder medan appen letar efter Jellyfin, och **kontrollera att adressen är din**. Välj sedan **Logga in
+   med Quick Connect** och godkänn koden i Jellyfin på mobilen eller datorn. Du skriver inget lösenord på TV:n.
+2. Sedan kommer Seerr. **Kontrollera den adressen också**, och välj **Koppla Seerr**.
+
+Finns servrarna på ett annat nät eller bakom ett domännamn skriver du adresserna själv, till exempel
+`192.168.1.10:8096` för Jellyfin och `192.168.1.10:5055` för Seerr. Utanför hemnätet krävs `https`.
+
+## Uppspelning
+
+- **OK** pausar och spelar. **◀ ▶** spolar 10 sekunder bakåt eller 30 framåt.
+- **▼** visar knapparna under tidslinjen, och en gång till säsongens avsnitt.
+- **Tillbaka** stänger det som ligger ovanpå bilden, och sedan filmen.
+- När en knapp som **Hoppa över introt** visas trycker **OK** på den, och **Tillbaka** tar bort den.
+
+Knapparna för att hoppa över behöver veta var delarna är. Det kommer från kapitel i filen som heter till exempel Intro,
+Recap eller Credits, eller från tillägget [Intro Skipper](https://github.com/intro-skipper/intro-skipper) i Jellyfin.
+Det är gjort av tredje part, inte av Jellyfin.
+
+## Säkerhet och integritet
+
+- Lösenord sparas aldrig. TV:n sparar en inloggningstoken för Jellyfin och en session för Seerr.
+- Servern på adressen du anger för Seerr får tillgång till ditt Jellyfin-konto när du kopplar den. Appen visar därför
+  adressen först, kopplar aldrig på egen hand och väljer aldrig själv mellan flera servrar.
+- Använd ett vanligt Jellyfin-konto på TV:n, inte en administratör.
+- Ingen administratörsnyckel för Seerr används.
+- Okrypterad `http` tillåts bara i hemnätet (och Tailscale). Där går trafiken okrypterat.
+- Soffan samlar inte in något. Statistiken under **Om Soffan** stannar på TV:n. Omslagen i Upptäck kommer från TMDB och
+  trailers från YouTube, så de ser att någon på din adress tittar.
+- Det du har börjat se syns på TV:ns hemskärm för alla som använder TV:n.
+- Logga ut under Inställningar och ta bort appen innan du lämnar bort TV:n.
+- **Developer mode** låter datorn med adressen du skrev installera appar på TV:n. Skriv ingen adress som någon annan kan få.
+
+Har du hittat ett säkerhetsproblem? Se [SECURITY.md](SECURITY.md).
+
+## Om bryggan
+
+TV:n behåller inte Seerrs sessionskaka. En liten brygga flyttar den till ett HTTP-huvud som appen kan spara. Den finns i
+appen och startar själv när du anger Seerrs egen adress. Fungerar den inte på din TV kan samma brygga köras på en server,
+se [README.md](README.md#the-bridge-to-seerr).
+
+## Licens
+
+Soffan är fri programvara under [GNU General Public License, version 3](LICENSE). Du får använda, ändra och dela den.
+Delar du en ändrad version måste du också dela källkoden under samma licens. Ingen garanti lämnas.
+
+## Uppgifter och bilder
+
+Filmuppgifter och bilder i Upptäck kommer från [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is
+not endorsed or certified by TMDB.

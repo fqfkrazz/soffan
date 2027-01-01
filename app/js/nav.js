@@ -1,0 +1,92 @@
+/* Remote control navigation: arrows move the focus to the nearest .focusable element. */
+'use strict';
+
+S.KEY = {
+  LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13,
+  BACK: 10009, ESC: 27, BACKSPACE: 8, // Esc and Backspace stand in for Back in a desktop browser
+  PLAY_PAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, FF: 417, REW: 412,
+  IME_DONE: 65376, IME_CANCEL: 65385
+};
+
+S.nav = (function () {
+  var current = null;
+
+  function focusables(root) {
+    return [].filter.call(root.querySelectorAll('.focusable'), function (el) {
+      return el.offsetWidth > 0 && el.offsetHeight > 0;
+    });
+  }
+
+  /* Scrolls every scrolling ancestor so that the focused element is in view. */
+  function reveal(el) {
+    var node = el.parentElement;
+    while (node && node !== document.body) {
+      var box = el.getBoundingClientRect();
+      var view = node.getBoundingClientRect();
+      if (node.classList.contains('scroll-x')) {
+        if (box.left < view.left + 80) node.scrollLeft -= view.left + 80 - box.left;
+        else if (box.right > view.right - 80) node.scrollLeft += box.right - view.right + 80;
+      }
+      if (node.classList.contains('scroll-y')) {
+        if (box.top < view.top + 180) node.scrollTop -= view.top + 180 - box.top;
+        else if (box.bottom > view.bottom - 60) node.scrollTop += box.bottom - view.bottom + 60;
+      }
+      node = node.parentElement;
+    }
+  }
+
+  function focus(el) {
+    if (!el) return;
+    if (current && current !== el) current.classList.remove('focused');
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
+    current = el;
+    el.classList.add('focused');
+    reveal(el);
+    if (el.onFocused) el.onFocused();
+  }
+
+  function center(rect) { return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; }
+
+  function move(root, keyCode) {
+    var all = focusables(root);
+    if (!current || all.indexOf(current) === -1) return focus(all[0]);
+
+    var from = current.getBoundingClientRect();
+    var fc = center(from);
+    var horizontal = keyCode === S.KEY.LEFT || keyCode === S.KEY.RIGHT;
+    var sign = keyCode === S.KEY.RIGHT || keyCode === S.KEY.DOWN ? 1 : -1;
+    var best = null;
+    var bestScore = Infinity;
+
+    all.forEach(function (el) {
+      if (el === current) return;
+      var rect = el.getBoundingClientRect();
+      var c = center(rect);
+      var score;
+      if (horizontal) {
+        // stay on the same row
+        if (rect.bottom <= from.top || rect.top >= from.bottom) return;
+        var dx = (c.x - fc.x) * sign;
+        if (dx <= 1) return;
+        score = dx;
+      } else {
+        var gap = sign > 0 ? rect.top - from.bottom : from.top - rect.bottom;
+        if (gap < -2) return;
+        // nearest row first, then the closest column
+        score = Math.max(0, gap) * 10 + Math.abs(c.x - fc.x);
+      }
+      if (score < bestScore) { bestScore = score; best = el; }
+    });
+    if (best) focus(best);
+  }
+
+  return {
+    focus: focus,
+    move: move,
+    current: function () { return current; },
+    first: function (root) { focus(focusables(root)[0]); },
+    select: function () {
+      if (current && current.onSelect) current.onSelect();
+    }
+  };
+})();

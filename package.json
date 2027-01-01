@@ -1,0 +1,12 @@
+{
+  "name": "soffan",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "description": "Jellyfin and Seerr in one app for Samsung TVs",
+  "scripts": {
+    "texts": "node tools/build.js --texts",
+    "build": "node tools/build.js",
+    "test": "node tools/build.js --texts && node test/all.js"
+  },
+  "devDependencies": { "playwright": "1.63.0" }
+}

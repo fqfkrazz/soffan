@@ -1,0 +1,965 @@
+/* The screens: sign in, home, library, search, requests, details and settings. */
+'use strict';
+
+S.screens = (function () {
+  var el = S.el;
+  var ui = S.ui;
+
+  function goHome() {
+    S.network.stop();
+    S.app.reset(home());
+  }
+
+  function busy(button, promise) {
+    if (button.classList.contains('busy')) return;
+    button.classList.add('busy');
+    promise().catch(S.app.fail).then(function () { button.classList.remove('busy'); });
+  }
+
+  /* ---------- sign in ---------- */
+
+  /* Runs a step that may throw at once, for example on an address that makes no sense. */
+  function attempt(step) { return new Promise(function (resolve) { resolve(step()); }); }
+
+  /*
+   * A server address that the search on the network can fill in. The user always sees the address
+   * before signing in, and picks it when there are several.
+   */
+  function serverField(label, storageKey) {
+    var field = ui.input(label, 'url', S.storage.get(storageKey));
+    var choices = el('div');
+    var servers = [];
+    var filled = null; // what the search wrote
+
+    function addChoice(server) {
+      choices.appendChild(ui.button(server.address + ' · ' + server.name, function () {
+        filled = null;
+        field.input.value = server.address;
+      }));
+    }
+    return {
+      nodes: [field, choices],
+      input: field.input,
+      url: function () {
+        var value = S.normalizeServerUrl(field.input.value);
+        S.storage.set(storageKey, value);
+        return value;
+      },
+      offer: function (server) {
+        servers.push(server);
+        var typing = document.activeElement === field.input;
+        if (servers.length === 1) {
+          if (!field.input.value && !typing) field.input.value = filled = server.address;
+          else if (field.input.value.replace(/^http:\/\//, '') !== server.address) addChoice(server);
+          return;
+        }
+        if (servers.length === 2) {
+          S.clear(choices).appendChild(el('p', { class: 'note', text: S.t('network.several') }));
+          addChoice(servers[0]);
+        }
+        addChoice(server);
+        if (filled && field.input.value === filled && !typing) field.input.value = '';
+        filled = null;
+      },
+      forget: function () {
+        servers = [];
+        S.clear(choices);
+      }
+    };
+  }
+
+  /*
+   * Looks for servers of a kind, 'jellyfin' or 'seerr', and fills in the field. Gives the parts to show.
+   * ready() is called when every address has been asked and something was found. Before that the first
+   * to answer could be a server that only pretends, so nothing should point to signing in.
+   */
+  function networkSearch(screen, kind, field, ready) {
+    var name = kind === 'seerr' ? 'Seerr' : 'Jellyfin';
+    var status = el('p', { class: 'note' });
+    var round = 0;
+
+    function run(again) {
+      var mine = ++round;
+      var found = false;
+      function active() { return screen.alive !== false && mine === round; }
+      field.forget();
+      status.textContent = S.t('network.looking', { name: name });
+      return S.network.find(function (server) {
+        if (!active() || server.kind !== kind) return;
+        found = true;
+        field.offer(server);
+      }, again).then(function () {
+        if (!active()) return;
+        status.textContent = S.t(found ? 'network.found' : 'network.notFound', { name: name });
+        // Unless the user is already busy with something else.
+        // With several servers the field is empty, and choosing one comes first.
+        if (found && field.input.value && !screen.touched && S.app.top() === screen) ready();
+      }).catch(function (error) {
+        if (active()) status.textContent = error.message;
+      });
+    }
+    var again = ui.button(S.t('network.again'), function () { busy(again, function () { return run(true); }); });
+    run(false);
+    return { status: status, again: again };
+  }
+
+  /* Shows and changes the language of the app. done() builds the screen again in the new one. */
+  function languageButton(done) {
+    return ui.button(S.t('settings.language') + ': ' + S.i18n.name(), function () {
+      ui.choose(S.t('settings.language'), S.i18n.options(), S.i18n.chosen(), function (id) {
+        S.i18n.choose(id);
+        done();
+      });
+    });
+  }
+
+  /* Seerr comes on a screen of its own after this one, see seerrSetup. */
+  function setup() {
+    var screen = ui.screen('form');
+    var timer = null;
+    var server = serverField(S.t('signIn.jellyfinAddress'), 'lastJellyfinUrl');
+    var user = ui.input(S.t('signIn.user'));
+    var password = ui.input(S.t('signIn.password'), 'password');
+    var code = el('div', { class: 'code' });
+
+    function done() {
+      clearInterval(timer);
+      if (!screen.alive) return null;
+      // A session left behind by somebody else must not be used by the one who signs in now.
+      return (S.seerr.session() ? S.seerr.signOut() : Promise.resolve()).then(function () { S.app.reset(seerrSetup(true)); });
+    }
+
+    var quick = ui.button(S.t('signIn.quickConnect'), function () {
+      busy(quick, function () {
+        return attempt(server.url).then(function (base) {
+          return S.jf.quickConnectStart(base).then(function (start) {
+            code.textContent = S.t('signIn.code', { code: start.Code });
+            clearInterval(timer);
+            var checking = false;
+            var attempts = 0;
+            timer = setInterval(function () {
+              if (checking) return;
+              checking = true;
+              attempts += 1;
+              S.jf.quickConnectCheck(base, start.Secret).then(function (state) {
+                if (state.Authenticated) {
+                  clearInterval(timer);
+                  return S.jf.quickConnectFinish(base, start.Secret).then(done);
+                }
+                if (attempts >= 100) throw new Error(S.t('signIn.codeExpired'));
+                return null;
+              }).catch(function (error) {
+                clearInterval(timer);
+                code.textContent = '';
+                S.app.fail(error);
+              }).then(function () { checking = false; });
+            }, 3000);
+          });
+        });
+      });
+    }, 'primary');
+
+    var login = ui.button(S.t('signIn.withPassword'), function () {
+      busy(login, function () {
+        return attempt(server.url).then(function (base) {
+          return S.jf.signIn(base, user.input.value.trim(), password.input.value);
+        }).then(function () {
+          password.input.value = '';
+          return done();
+        });
+      });
+    });
+
+    var search = networkSearch(screen, 'jellyfin', server, function () { S.nav.focus(quick); });
+    [el('h1', { text: 'Soffan' }), search.status].concat(server.nodes, [
+      el('p', { text: S.t('signIn.intro') }),
+      quick, code, user, password, login, search.again, languageButton(function () { S.app.reset(setup()); })
+    ]).forEach(function (n) { screen.body.appendChild(n); });
+    screen.onDestroy = function () { clearInterval(timer); };
+    return screen;
+  }
+
+  /*
+   * Connecting gives the server access to the user's Jellyfin account. So it is always the user who does it,
+   * with the address in view, also right after signing in to Jellyfin.
+   */
+  function seerrSetup(firstRun) {
+    var screen = ui.screen('form');
+    var server = serverField(S.t('signIn.seerrAddress'), 'lastSeerrUrl');
+    var user = ui.input(S.t('signIn.user'), 'text', S.jf.session().userName);
+    var password = ui.input(S.t('signIn.password'), 'password');
+
+    function leave() {
+      if (firstRun) goHome();
+      else S.app.pop();
+    }
+    function connectWith(button, signIn) {
+      busy(button, function () {
+        return attempt(server.url).then(signIn).then(function () {
+          password.input.value = '';
+          S.app.toast(S.t('seerr.connected'));
+          goHome();
+        });
+      });
+    }
+    var connect = ui.button(S.t('seerr.connect'), function () { connectWith(connect, S.seerr.signInWithJellyfin); }, 'primary');
+    var login = ui.button(S.t('seerr.connectPassword'), function () {
+      connectWith(login, function (base) { return S.seerr.signIn(base, user.input.value.trim(), password.input.value); });
+    });
+
+    var search = networkSearch(screen, 'seerr', server, function () { S.nav.focus(connect); });
+    [el('h1', { text: S.t('seerr.connect') }),
+      el('p', { text: S.t('seerr.intro') }),
+      search.status
+    ].concat(server.nodes, [
+      connect, ui.button(S.t('seerr.skip'), leave),
+      el('p', { class: 'note', text: S.t('seerr.passwordInstead') }),
+      user, password, login, search.again
+    ]).forEach(function (n) { screen.body.appendChild(n); });
+    screen.onDestroy = S.network.stop;
+    return screen;
+  }
+
+  /* Out of both servers, so that nothing is left for the next one who signs in. */
+  function signOut() {
+    return S.seerr.signOut().then(S.jf.signOut).then(function () {
+      S.preview.clear();
+      S.app.reset(setup());
+    });
+  }
+
+  /* ---------- top menu ---------- */
+
+  function topMenu(screen, views) {
+    var bar = el('nav', { class: 'topbar scroll-x' });
+    function add(label, action) { bar.appendChild(ui.button(label, action, 'nav-item')); }
+    add(S.t('menu.search'), function () { S.app.push(search()); });
+    if (S.seerr.session()) add(S.t('menu.discover'), function () { S.app.push(discover()); });
+    views.forEach(function (view) { add(view.Name, function () { S.app.push(library(view)); }); });
+    if (S.seerr.session()) add(S.t('menu.requests'), function () { S.app.push(requests()); });
+    add(S.t('menu.settings'), function () { S.app.push(settings()); });
+    screen.el.insertBefore(bar, screen.body);
+    screen.el.appendChild(ui.live(el('div', { class: 'clock' }), function () { return S.formatClock(new Date()); }));
+  }
+
+  /* ---------- home ---------- */
+
+  function home() {
+    var screen = ui.screen('with-bar');
+    var views = S.jf.views();
+    var plays = S.player.plays();
+    var stale = false;
+    var reloads = [];
+    S.preview.refresh();
+
+    function ownRow(title, load) {
+      var row = ui.row(screen, title, load(), ui.jellyfinCard);
+      reloads.push(function () { row.load(load()); });
+      return row;
+    }
+
+    /* What is started and watched changes when something is played, here or on another device. */
+    function refresh() {
+      if (!stale && plays === S.player.plays()) return;
+      stale = false;
+      plays = S.player.plays();
+      S.player.saved().then(function () {
+        if (screen.alive) reloads.forEach(function (reload) { reload(); });
+      });
+    }
+    function visibility() {
+      if (document.hidden) return;
+      stale = true;
+      if (S.app.top() === screen) refresh();
+    }
+    screen.onShow = refresh;
+    screen.onDestroy = function () { document.removeEventListener('visibilitychange', visibility); };
+    document.addEventListener('visibilitychange', visibility);
+
+    ownRow(S.t('home.resume'), S.jf.resume);
+    ownRow(S.t('home.nextUp'), S.jf.nextUp);
+    if (S.seerr.session()) ownRow(S.t('home.arrived'), arrivedWishes);
+    ownRow(S.t('home.myList'), S.jf.favorites);
+    var latest = el('div');
+    screen.body.appendChild(latest);
+
+    if (S.seerr.session()) {
+      ['trending', 'popularMovies', 'popularTv', 'upcomingMovies'].forEach(function (name) {
+        listRow(screen, S.seerr.LISTS[name]);
+      });
+    }
+
+    views.then(function (list) {
+      if (!screen.alive) return;
+      topMenu(screen, list);
+      list.forEach(function (view) {
+        latest.appendChild(ownRow(S.t('home.latest', { library: view.Name }), function () { return S.jf.latest(view.Id); }));
+      });
+      S.app.ensureFocus(screen);
+    }).catch(function (error) {
+      if (!screen.alive) return;
+      if (error.status === 401) return signOut();
+      topMenu(screen, []);
+      S.app.ensureFocus(screen);
+      S.app.fail(error);
+    });
+    return screen;
+  }
+
+  /* What the user has asked for and that has arrived, until they start watching it. */
+  function arrivedWishes() {
+    return S.seerr.arrived().then(S.jf.byIds).then(function (items) {
+      return items.filter(function (item) { return !ui.watched(item) && !(item.UserData && item.UserData.PlaybackPositionTicks); });
+    });
+  }
+
+  /* ---------- grids that load more as the focus gets near the end ---------- */
+
+  var AHEAD = 24; // cards kept ready past the focused one
+
+  /*
+   * next() gives a promise of { cards, last } for the following part. emptyText() gives what to say when
+   * there is nothing. toolbar is an optional element above the grid. screen.reload() starts over from an
+   * empty grid.
+   */
+  function endlessGrid(title, emptyText, next, toolbar) {
+    var screen = ui.screen();
+    var grid = el('div', { class: 'grid' });
+    screen.body.appendChild(el('h1', { text: title }));
+    if (toolbar) screen.body.appendChild(toolbar);
+    screen.body.appendChild(grid);
+    screen.main = grid;
+    var loading = false;
+    var done = false;
+    var round = 0; // answers from before a reload are dropped
+
+    function more() {
+      if (loading || done) return;
+      loading = true;
+      var mine = round;
+      next().then(function (part) {
+        if (!screen.alive || mine !== round) return;
+        loading = false;
+        done = part.last;
+        part.cards.forEach(function (data) {
+          var card = ui.card(data);
+          var index = grid.children.length;
+          card.onFocused = function () { if (index > grid.children.length - AHEAD) more(); };
+          grid.appendChild(card);
+        });
+        if (done && !grid.children.length) grid.appendChild(el('div', { class: 'note', text: emptyText() }));
+        S.app.ensureFocus(screen);
+        if (grid.children.length < AHEAD) more();
+      }).catch(function (error) {
+        if (!screen.alive || mine !== round) return;
+        loading = false;
+        S.app.fail(error);
+      });
+    }
+    screen.reload = function () {
+      round += 1;
+      loading = false;
+      done = false;
+      S.clear(grid);
+      more();
+    };
+    more();
+    return screen;
+  }
+
+  /*
+   * One button per menu of a list, showing what is chosen. They stay in place when something changes.
+   * changed() is called when the list has to be read again.
+   */
+  function filterButtons(toolbar, list, changed) {
+    var labels = [];
+    function update() {
+      labels.forEach(function (label) { label(); });
+    }
+    function add(button, label) {
+      labels.push(label);
+      toolbar.appendChild(button);
+    }
+    S.filters.menus(list).forEach(function (menu) {
+      var button = ui.button('', function () {
+        ui.choose(menu.label, menu.options, S.filters.chosen(list)[menu.id], function (id) {
+          S.filters.pick(list, menu.id, id);
+          update();
+          changed();
+        });
+      }, 'tab');
+      add(button, function () {
+        var active = S.filters.chosen(list)[menu.id];
+        var option = menu.options.filter(function (o) { return o.id === active; })[0];
+        button.textContent = menu.label + ': ' + option.label;
+        button.classList.toggle('set', menu.id !== 'sort' && active !== '');
+      });
+    });
+    var reset = ui.button(S.t('filter.reset'), function () {
+      S.filters.reset(list);
+      update();
+      changed();
+      S.nav.first(toolbar); // this button is hidden now
+    }, 'tab');
+    add(reset, function () { reset.classList.toggle('hidden', !S.filters.changed(list)); });
+    update();
+  }
+
+  function library(view) {
+    var at = null; // how far the library is read
+    var list = null;
+    function restart() { at = { loaded: 0 }; }
+    restart();
+
+    var toolbar = el('div', { class: 'tabs scroll-x' });
+    var ready = S.shelf.of(view).then(function (found) {
+      list = found;
+      var button = ui.button(S.t('library.surprise'), function () {
+        busy(button, function () {
+          return S.jf.surprise(view.Id, S.shelf.query(list)).then(function (item) {
+            if (item) S.screens.item(item.Id);
+            else S.app.toast(S.t('library.nothingLeft'));
+          });
+        });
+      }, 'tab');
+      toolbar.appendChild(button);
+      filterButtons(toolbar, list, function () {
+        restart();
+        screen.reload();
+      });
+    });
+
+    var screen = endlessGrid(view.Name, function () {
+      return S.t(S.filters.changed(list) ? 'list.noMatch' : 'library.empty');
+    }, function () {
+      var mine = at;
+      return ready.then(function () { return S.jf.library(view.Id, S.shelf.query(list), mine.loaded, 60); }).then(function (result) {
+        mine.loaded += result.Items.length;
+        return {
+          cards: result.Items.map(ui.jellyfinCard),
+          last: !result.Items.length || mine.loaded >= result.TotalRecordCount
+        };
+      });
+    }, toolbar);
+    return screen;
+  }
+
+  /* ---------- discover: Seerr's lists and genres ---------- */
+
+  function browse(list) {
+    var at = null; // how far the list is read
+    function restart() { at = { page: 0, seen: {} }; }
+    restart();
+
+    var toolbar = el('div', { class: 'tabs scroll-x' });
+    var screen = endlessGrid(S.seerr.titleOf(list), function () { return S.t(list.type ? 'list.noMatch' : 'list.noHits'); }, function () {
+      var mine = at;
+      return S.seerr.page(list, mine.page + 1).then(function (result) {
+        mine.page += 1;
+        var fresh = result.items.filter(function (media) {
+          var id = media.mediaType + media.id;
+          if (mine.seen[id]) return false; // a title can move between pages while the user scrolls
+          mine.seen[id] = true;
+          return true;
+        });
+        return { cards: fresh.map(ui.seerrCard), last: result.last };
+      });
+    }, list.type ? toolbar : null);
+
+    if (list.type) {
+      filterButtons(toolbar, list, function () {
+        restart();
+        screen.reload();
+      });
+    }
+    return screen;
+  }
+
+  function listRow(screen, list) {
+    var first = S.seerr.page(list, 1).then(function (result) { return result.items; });
+    return ui.row(screen, S.seerr.titleOf(list), first, ui.seerrCard, function () { S.app.push(browse(list)); });
+  }
+
+  /* The genres opened most often come first. The order is updated the next time the screen opens. */
+  function byUse(lists) {
+    var uses = S.storage.get('genreUse') || {};
+    return lists.map(function (list, place) {
+      return { list: list, uses: uses[list.key] || 0, place: place };
+    }).sort(function (a, b) {
+      return b.uses - a.uses || a.place - b.place;
+    }).map(function (x) { return x.list; });
+  }
+  function countUse(list) {
+    var uses = S.storage.get('genreUse') || {};
+    uses[list.key] = (uses[list.key] || 0) + 1;
+    S.storage.set('genreUse', uses);
+  }
+
+  function genreRow(screen, title, mediaType) {
+    var track = el('div', { class: 'tabs scroll-x' });
+    var row = el('section', { class: 'row hidden' }, [el('h2', { text: title }), track]);
+    screen.main.appendChild(row);
+    S.seerr.genres(mediaType).then(function (genres) {
+      if (!screen.alive) return;
+      byUse(genres.map(function (genre) {
+        var list = S.seerr.genreList(mediaType, genre);
+        list.name = genre.name;
+        return list;
+      })).forEach(function (list) {
+        track.appendChild(ui.button(list.name, function () {
+          countUse(list);
+          S.app.push(browse(list));
+        }, 'tab'));
+      });
+      row.classList.toggle('hidden', !genres.length);
+      S.app.ensureFocus(screen);
+    }).catch(S.app.fail);
+  }
+
+  function discover() {
+    var screen = ui.screen();
+    var lists = S.seerr.LISTS;
+    var field = ui.input(S.t('search.everything'), 'search');
+    field.onSubmit = function () {
+      var term = field.input.value.trim();
+      if (term) S.app.push(browse(S.seerr.searchList(term)));
+    };
+    screen.main = el('div');
+    [el('h1', { text: S.t('menu.discover') }), field, screen.main].forEach(function (n) { screen.body.appendChild(n); });
+    genreRow(screen, S.t('list.movieGenres'), 'movie');
+    genreRow(screen, S.t('list.seriesGenres'), 'tv');
+    Object.keys(lists).forEach(function (name) { screen.main.appendChild(listRow(screen, lists[name])); });
+    return screen;
+  }
+
+  /* ---------- search both sources ---------- */
+
+  function search() {
+    var screen = ui.screen();
+    var field = ui.input(S.t('search.field'), 'search');
+    var results = el('div');
+    screen.body.appendChild(field);
+    screen.body.appendChild(results);
+    var last = '';
+
+    function run() {
+      var term = field.input.value.trim();
+      if (!term || term === last) return;
+      last = term;
+      S.clear(results);
+      var scope = { body: results, el: screen.el, alive: true };
+      var current = function () { return screen.alive && term === last; };
+      var found = S.jf.search(term);
+      var wrap = function (promise) {
+        return promise.then(function (x) { scope.alive = current(); return x; });
+      };
+      ui.row(scope, S.t('search.inLibrary'), wrap(found), ui.jellyfinCard);
+      if (S.seerr.session()) {
+        var others = Promise.all([S.seerr.search(term), found.catch(function () { return []; })]).then(function (r) {
+          var owned = {};
+          r[1].forEach(function (item) {
+            var id = item.ProviderIds && item.ProviderIds.Tmdb;
+            if (id) owned[(item.Type === 'Series' ? 'tv' : 'movie') + id] = true;
+          });
+          return r[0].filter(function (m) { return !owned[m.mediaType + m.id]; });
+        });
+        ui.row(scope, S.t('search.canRequest'), wrap(others), ui.seerrCard);
+      }
+    }
+    field.input.addEventListener('blur', run);
+    screen.submit = run;
+    return screen;
+  }
+
+  /* ---------- my requests ---------- */
+
+  function requests() {
+    var screen = ui.screen();
+    var grid = el('div', { class: 'grid' });
+    screen.body.appendChild(el('h1', { text: S.t('menu.requests') }));
+    screen.body.appendChild(grid);
+    var states = { 1: 'waiting', 2: 'approved', 3: 'declined', 4: 'failed', 5: 'completed' };
+
+    function load() {
+      S.seerr.myRequests().then(function (list) {
+        return Promise.all(list.map(function (request) {
+          return S.seerr.details(request.media.mediaType, request.media.tmdbId).then(function (details) {
+            details.mediaType = request.media.mediaType;
+            var card = ui.seerrCard(details);
+            var available = details.mediaInfo && details.mediaInfo.status === S.seerr.MEDIA.AVAILABLE;
+            card.badge = available ? S.t('media.available') : states[request.status] ? S.t('request.' + states[request.status]) : '';
+            return card;
+          }).catch(function () { return null; });
+        }));
+      }).then(function (cards) {
+        if (!screen.alive) return;
+        S.clear(grid);
+        cards.filter(Boolean).forEach(function (card) { grid.appendChild(ui.card(card)); });
+        if (!grid.children.length) grid.appendChild(el('div', { class: 'note', text: S.t('request.none') }));
+        S.app.ensureFocus(screen);
+      }).catch(S.app.fail);
+    }
+    load();
+    return screen;
+  }
+
+  /* ---------- details for something in Jellyfin ---------- */
+
+  function detailLayout(screen, info) {
+    if (info.backdrop) {
+      var backdrop = el('img', { class: 'backdrop', src: info.backdrop, alt: '' });
+      screen.el.insertBefore(backdrop, screen.body);
+    }
+    var watched = el('div', { class: 'watched hidden' });
+    var actions = el('div', { class: 'actions' });
+    var below = el('div');
+    var meta = el('div', { class: 'meta' }, [el('span', { text: info.meta })]);
+    [el('h1', { text: info.title }), meta,
+      el('p', { class: 'overview', text: info.overview || '' }), watched, actions, below
+    ].forEach(function (n) { screen.body.appendChild(n); });
+    return { meta: meta, watched: watched, actions: actions, below: below };
+  }
+
+  /* A bar and a few words about how much of the title has been watched. */
+  function watchedLine(item, line) {
+    var data = item.UserData || {};
+    var text = '';
+    if (item.Type === 'Series') {
+      var all = item.RecursiveItemCount || 0;
+      var seen = all - (data.UnplayedItemCount || 0);
+      if (seen > 0) text = S.t('details.episodesSeen', { seen: seen, count: all });
+    } else text = ui.timeLeft(item) || (data.Played ? S.t('details.seen') : '');
+    if (!text) return;
+    var bar = el('div', { class: 'watched-bar' });
+    ui.setProgress(bar, ui.watched(item));
+    line.appendChild(bar);
+    line.appendChild(el('span', { text: text }));
+    line.classList.remove('hidden');
+  }
+
+  /* When a film would end if it was started now. */
+  function endsAt(item) {
+    var left = ((item.RunTimeTicks || 0) - (item.UserData && item.UserData.PlaybackPositionTicks || 0)) / 10000;
+    return '  ·  ' + S.t('details.endsAt', { time: S.formatClock(new Date(Date.now() + left)) });
+  }
+
+  /* Buttons that remember something in Jellyfin: the user's own list, and what has been watched. */
+  function markButtons(item, actions, render) {
+    function add(kind, label, save) {
+      var button = ui.button(label, function () {
+        busy(button, function () {
+          return save().then(function () {
+            S.player.marked();
+            render(kind);
+          });
+        });
+      });
+      button.kind = kind;
+      actions.appendChild(button);
+    }
+    var mine = !!(item.UserData && item.UserData.IsFavorite);
+    var seen = ui.isWatched(item);
+    if (item.Type !== 'Episode') {
+      add('list', mine ? '✓ ' + S.t('details.inList') : '+ ' + S.t('details.addToList'), function () { return S.jf.setFavorite(item.Id, !mine); });
+    }
+    // Not for a whole series: one press too many would forget what has been watched of it.
+    if (item.Type !== 'Series') {
+      add('seen', S.t(seen ? 'details.markUnseen' : 'details.markSeen'), function () { return S.jf.setPlayed(item.Id, !seen); });
+    }
+  }
+
+  function play(item, fromStart) {
+    var ticks = item.UserData && item.UserData.PlaybackPositionTicks;
+    S.player.open(item, fromStart || !ticks ? 0 : ticks / 10000);
+  }
+
+  function itemScreen(id) {
+    var screen = ui.screen('detail');
+    var plays = S.player.plays();
+
+    /* kind is given when one of the buttons that mark something was used. The focus then stays on that button. */
+    function render(kind) {
+      S.jf.item(id).then(function (item) {
+        if (!screen.alive) return;
+        if (kind) screen.episodeId = null; // do not go back to the episode watched last
+        S.clear(screen.body);
+        var old = screen.el.querySelector('.backdrop');
+        if (old) screen.el.removeChild(old);
+        var meta = [item.ProductionYear,
+          item.Type !== 'Series' && ui.fullLength(item),
+          item.CommunityRating ? '★ ' + item.CommunityRating.toFixed(1) : '',
+          (item.Genres || []).slice(0, 3).join(', ')].filter(Boolean).join('  ·  ');
+        var parts = detailLayout(screen, {
+          title: item.Type === 'Episode' ? item.SeriesName + ': ' + item.Name : item.Name,
+          meta: meta, overview: item.Overview, backdrop: S.jf.backdropUrl(item)
+        });
+        watchedLine(item, parts.watched);
+        if (item.Type !== 'Series' && item.RunTimeTicks) parts.meta.appendChild(ui.live(el('span'), function () { return endsAt(item); }));
+
+        if (item.Type === 'Series') series(screen, item, parts, render);
+        else {
+          var ticks = item.UserData && item.UserData.PlaybackPositionTicks;
+          parts.actions.appendChild(ui.button('▶ ' + (ticks ? S.t('details.resumeFrom', { time: S.formatTime(ticks / 10000) }) : S.t('details.play')),
+            function () { play(item); }, 'primary'));
+          if (ticks) parts.actions.appendChild(ui.button(S.t('details.fromStart'), function () { play(item, true); }));
+          if (item.Type === 'Episode') {
+            parts.actions.appendChild(ui.button(S.t('details.showSeries'), function () { S.screens.item(item.SeriesId); }));
+          }
+          markButtons(item, parts.actions, render);
+          S.app.ensureFocus(screen);
+        }
+        if (kind && S.app.top() === screen) {
+          S.nav.focus([].filter.call(parts.actions.children, function (button) { return button.kind === kind; })[0]);
+        }
+        if (item.Type === 'Movie' || item.Type === 'Series') {
+          trailerButton(screen, item.Name, parts.actions, function () { return itemTrailers(item); });
+        }
+      }).catch(S.app.fail);
+    }
+
+
+    /* The user can go to other episodes in the player. Come back to the one watched last. */
+    function followPlayer() {
+      var last = S.player.last();
+      if (last.from !== screen || last.item.Type !== 'Episode') return;
+      if (last.item.SeriesId === id) {
+        screen.episodeId = last.item.Id;
+        screen.seasonId = last.item.SeasonId || screen.seasonId;
+      } else id = last.item.Id;
+    }
+
+    // Reload after playback so resume position and watched marks are current.
+    screen.onShow = function () {
+      if (plays === S.player.plays()) return;
+      plays = S.player.plays();
+      followPlayer();
+      S.player.saved().then(function () { if (screen.alive) render(); });
+    };
+    render();
+    return screen;
+  }
+
+  /* Seerr finds trailers in the app's language first. Those Jellyfin knows about are a second choice. */
+  function itemTrailers(item) {
+    var own = S.jf.trailers(item);
+    var tmdb = item.ProviderIds && item.ProviderIds.Tmdb;
+    if (!tmdb) return Promise.resolve(own);
+    return S.seerr.trailers(item.Type === 'Series' ? 'tv' : 'movie', tmdb)
+      .catch(function () { return []; })
+      .then(function (found) {
+        return found.concat(own.filter(function (key) { return found.indexOf(key) === -1; }));
+      });
+  }
+
+  function series(screen, item, parts, render) {
+    var tabs = el('div', { class: 'tabs scroll-x' });
+    var episodes = el('div', { class: 'episodes' });
+    var tmdb = item.ProviderIds && item.ProviderIds.Tmdb;
+    if (tmdb && S.seerr.session()) {
+      parts.actions.appendChild(ui.button(S.t('request.moreSeasons'), function () { S.screens.media('tv', tmdb); }));
+    }
+    markButtons(item, parts.actions, render);
+    parts.below.appendChild(tabs);
+    parts.below.appendChild(episodes);
+
+    var shown = null;
+    function showSeason(season) {
+      if (shown === season.Id) return;
+      shown = season.Id;
+      screen.seasonId = season.Id;
+      S.clear(episodes).appendChild(el('div', { class: 'note', text: S.t('common.loading') }));
+      S.jf.episodes(item.Id, season.Id).then(function (list) {
+        if (!screen.alive || shown !== season.Id) return;
+        S.clear(episodes);
+        list.forEach(function (episode) {
+          var image = S.jf.primaryUrl(episode, 320);
+          var thumb = el('div', { class: 'thumb' }, image ? [el('img', { src: image, alt: '' })] : []);
+          ui.setProgress(thumb, ui.watched(episode));
+          ui.setLeft(thumb, episode);
+          var choose = function () {
+            screen.episodeId = episode.Id;
+            play(episode);
+          };
+          var line = el('div', { class: 'episode focusable', onSelect: choose }, [
+            thumb,
+            el('div', { class: 'episode-text' }, [
+              el('div', { class: 'card-title', text: (ui.isWatched(episode) ? '✓ ' : '') + episode.IndexNumber + '. ' + episode.Name }),
+              el('div', { class: 'card-sub', text: episode.Overview || '' })
+            ])
+          ]);
+          episodes.appendChild(line);
+          if (screen.episodeId === episode.Id && S.app.top() === screen) S.nav.focus(line);
+        });
+      }).catch(S.app.fail);
+    }
+
+    S.jf.seasons(item.Id).then(function (seasons) {
+      if (!screen.alive) return;
+      seasons.forEach(function (season) {
+        tabs.appendChild(ui.button(season.Name, function () { showSeason(season); }, 'tab'));
+      });
+      // the season last looked at, otherwise the first with something unwatched
+      var first = seasons.filter(function (s) { return s.Id === screen.seasonId; })[0] || seasons.filter(function (s) {
+        return s.IndexNumber !== 0 && s.UserData && s.UserData.UnplayedItemCount > 0;
+      })[0] || seasons[0];
+      if (first) showSeason(first);
+      S.app.ensureFocus(screen);
+    }).catch(S.app.fail);
+  }
+
+  /* ---------- details for something in Seerr ---------- */
+
+  function mediaScreen(mediaType, tmdbId) {
+    var screen = ui.screen('detail');
+
+    function render() {
+      S.seerr.details(mediaType, tmdbId).then(function (media) {
+        if (!screen.alive) return;
+        S.clear(screen.body);
+        var old = screen.el.querySelector('.backdrop');
+        if (old) screen.el.removeChild(old);
+        var info = media.mediaInfo;
+        var date = media.releaseDate || media.firstAirDate || '';
+        var parts = detailLayout(screen, {
+          title: media.title || media.name,
+          meta: [date.slice(0, 4), S.t(mediaType === 'tv' ? 'common.series' : 'common.movie'),
+            media.voteAverage ? '★ ' + media.voteAverage.toFixed(1) : '',
+            S.seerr.statusLabel(info)].filter(Boolean).join('  ·  '),
+          overview: media.overview,
+          backdrop: S.seerr.image(media.backdropPath, 'w1280')
+        });
+
+        if (info && info.jellyfinMediaId) {
+          parts.actions.appendChild(ui.button('▶ ' + S.t('details.openInLibrary'), function () {
+            S.screens.item(info.jellyfinMediaId);
+          }, 'primary'));
+        }
+        if (mediaType === 'tv') seasonPicker(screen, media, parts, render);
+        else if (!info || info.status < S.seerr.MEDIA.PENDING || info.status > S.seerr.MEDIA.AVAILABLE) {
+          var button = ui.button('+ ' + S.t('request.send'), function () {
+            busy(button, function () {
+              return S.seerr.request('movie', tmdbId).then(function () {
+                S.app.toast(S.t('request.sent'));
+                render();
+              });
+            });
+          }, 'primary');
+          parts.actions.appendChild(button);
+        }
+        if (!parts.actions.children.length && mediaType !== 'tv') {
+          parts.actions.appendChild(ui.button(S.t('request.already'), function () { S.app.pop(); }));
+        }
+        S.app.ensureFocus(screen);
+        trailerButton(screen, media.title || media.name, parts.actions, function () {
+          return S.seerr.trailers(mediaType, media.id, media);
+        });
+      }).catch(S.app.fail);
+    }
+    render();
+    return screen;
+  }
+
+  /* Looks for a trailer in the background. The button shows up only when there is one. */
+  function trailerButton(screen, title, actions, find) {
+    if (!S.seerr.hasTrailers()) return; // needs a bridge
+    find().then(function (keys) {
+      if (!screen.alive || !keys.length || !screen.body.contains(actions)) return;
+      actions.appendChild(ui.button('▶ ' + S.t('trailer.name'), function () { S.trailer.open(keys, title); }));
+      S.app.ensureFocus(screen);
+    }).catch(function () { /* no trailer, no button */ });
+  }
+
+  function seasonPicker(screen, media, parts, reload) {
+    var chosen = {};
+    var open = [];
+    var list = el('div', { class: 'seasons' });
+    var send;
+
+    function update() {
+      var count = Object.keys(chosen).length;
+      send.textContent = '+ ' + (count ? S.t('request.selected', { count: count }) : S.t('request.allMissing'));
+    }
+
+    (media.seasons || []).forEach(function (season) {
+      var number = season.seasonNumber;
+      if (number === 0) return; // specials
+      var state = S.seerr.seasonState(media.mediaInfo, number);
+      var label = S.t('request.season', { number: number, count: season.episodeCount || 0 });
+      if (state !== 'open') label += ' — ' + S.t(state === 'available' ? 'request.seasonAvailable' : 'request.seasonRequested');
+      if (state !== 'open') {
+        list.appendChild(el('div', { class: 'season done', text: label }));
+        return;
+      }
+      open.push(number);
+      var row = ui.button('☐ ' + label, function () {
+        if (chosen[number]) delete chosen[number];
+        else chosen[number] = true;
+        row.textContent = (chosen[number] ? '☑ ' : '☐ ') + label;
+        update();
+      }, 'season');
+      list.appendChild(row);
+    });
+
+    if (open.length) {
+      send = ui.button('', function () {
+        busy(send, function () {
+          var picked = Object.keys(chosen).map(Number);
+          return S.seerr.request('tv', media.id, picked.length ? picked : open).then(function () {
+            S.app.toast(S.t('request.sent'));
+            reload();
+          });
+        });
+      }, 'primary');
+      update();
+      parts.actions.appendChild(send);
+    }
+    parts.below.appendChild(list);
+  }
+
+  /* ---------- settings ---------- */
+
+  function settings() {
+    var screen = ui.screen('form');
+    var jf = S.jf.session();
+    var seerr = S.seerr.session();
+    screen.body.appendChild(el('h1', { text: S.t('menu.settings') }));
+    screen.body.appendChild(el('p', { text: S.t('settings.account', { server: 'Jellyfin', user: jf.userName, address: jf.url }) }));
+    screen.body.appendChild(el('p', { text: seerr
+      ? S.t('settings.account', { server: 'Seerr', user: seerr.name, address: seerr.url }) : 'Seerr: ' + S.t('seerr.notConnected') }));
+    screen.body.appendChild(ui.button(S.t('about.button'), function () { S.app.push(S.about.screen()); }));
+    screen.body.appendChild(languageButton(function () {
+      goHome();
+      S.app.push(settings());
+    }));
+    screen.body.appendChild(ui.button(S.t(seerr ? 'seerr.reconnect' : 'seerr.connect'), function () {
+      S.app.push(seerrSetup(false));
+    }));
+    if (seerr) {
+      screen.body.appendChild(ui.button(S.t('seerr.disconnect'), function () { S.seerr.signOut().then(goHome); }));
+    }
+    screen.body.appendChild(ui.button(S.t('settings.signOut'), function () {
+      signOut().then(S.stats.clear);
+    }));
+    if (window.tizen) screen.body.appendChild(el('p', { class: 'note', text: S.t('settings.homeScreen', { status: S.preview.status() }) }));
+    screen.body.appendChild(el('p', { class: 'note', text: 'Soffan ' + S.VERSION }));
+    return screen;
+  }
+
+  return {
+    start: function () {
+      if (S.jf.session()) goHome();
+      else S.app.reset(setup());
+    },
+    /* Plays a title chosen on the TV's home screen. Back leads to its details and then home. */
+    resume: function (id) {
+      if (S.app.depth() !== 1) goHome();
+      S.screens.item(id);
+      var screen = S.app.top();
+      S.jf.item(id).then(function (item) {
+        if (S.app.top() === screen) play(item);
+      }).catch(S.app.fail);
+    },
+    item: function (id) { S.app.push(itemScreen(id)); },
+    media: function (type, id) { S.app.push(mediaScreen(type, id)); }
+  };
+})();
