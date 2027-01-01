@@ -58,7 +58,9 @@ const wish = (tmdbId, status, id) => ({ id: 50 + tmdbId, status: 2, media: { med
   assert.deepStrictEqual(await left('Senast tillagt i Filmer', 'Sista färjan'), ['1 h 45 min', true]);
   assert.deepStrictEqual(await left('Senast tillagt i Serier', 'Stationen'), ['3 avsnitt', false]);
   assert.strictEqual(await left('Trendar just nu', 'Kometen'), null, 'nothing is known about a title that is not in the library');
-  assert.strictEqual(await page.textContent('.clock'), await clock(0));
+  // The minute may have changed since the clock was last updated.
+  const shown = await page.textContent('.clock');
+  assert([await clock(0), await clock(-1)].includes(shown), shown);
   step('cards tell what is left, and the full length of the focused one');
 
   assert.deepStrictEqual(await row('Önskat och klart att se'), ['Glasberget']);
