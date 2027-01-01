@@ -95,6 +95,7 @@ se [README.md](README.md#the-bridge-to-seerr).
 
 Soffan är fri programvara under [GNU General Public License, version 3](LICENSE). Du får använda, ändra och dela den.
 Delar du en ändrad version måste du också dela källkoden under samma licens. Ingen garanti lämnas.
+Musiken i **Om Soffan** är gjord för appen och har samma licens.
 
 ## Uppgifter och bilder
 

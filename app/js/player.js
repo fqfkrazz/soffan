@@ -170,6 +170,7 @@ S.player = (function () {
 
   /* alone is how many episodes in a row that have ended without a key press. */
   function open(item, startMs, alone) {
+    S.sound.stop(true);
     plays += 1;
     last = { item: item, from: S.app.top() };
     var spinner = S.el('div', { class: 'spinner', text: S.t('common.loading') });

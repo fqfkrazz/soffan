@@ -162,11 +162,12 @@ To run the app in a browser, run `npm run texts` first and open `app/index.html`
 | `test/` | Simulated servers and the tests |
 | `bridge/` | For running the bridge on a server |
 
-To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.9.0`.
+To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.9.1`.
 
 ## License
 
-Copyright (C) 2027 the authors of Soffan. Soffan is free software under the [GNU General Public License, version 3](LICENSE).
+Copyright (C) 2027 the authors of Soffan. Soffan is free software under the [GNU General Public License, version 3](LICENSE). The music on
+the page **About Soffan** was made for it, and is under the same license.
 You may use, change and share it. If you share a changed version, you have to share its source code under the same
 license. There is no warranty.
 

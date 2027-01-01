@@ -111,7 +111,7 @@ S.about = (function () {
     var back = S.ui.button(S.t('common.back'), function () { S.app.pop(); });
     var shown = false;
     page.onShow = function () {
-      if (shown) return music.update(); // the game has turned it off
+      if (shown) return music.update(); // the game or a film has turned it off
       shown = true;
       S.nav.focus(back); // and not the sofa, which has something to hide
       music.start();
