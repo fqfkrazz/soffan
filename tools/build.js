@@ -26,11 +26,14 @@ function flatten(tree, prefix = '') {
 const placeholders = (text) => [...new Set([...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]))].sort();
 const stem = (key) => (PLURAL.test(key) ? key.match(PLURAL)[1] : key);
 
-/* What is wrong with one translated text, or null. original is the English one. */
-function problem(text, original) {
+/*
+ * What is wrong with one translated text, or null. original is the English one. In a plural the count may be
+ * there even if English has none: in some languages the singular is also used for 21 and 31.
+ */
+function problem(text, original, plural) {
   const wanted = placeholders(original);
   const got = placeholders(text);
-  const extra = got.filter((name) => !wanted.includes(name));
+  const extra = got.filter((name) => !wanted.includes(name) && !(plural && name === 'count'));
   // "One episode" is as good as "{{count}} episode".
   const missing = wanted.filter((name) => name !== 'count' && !got.includes(name));
   if (extra.length) return `has {{${extra.join('}}, {{')}}}, which the English text does not`;
@@ -59,7 +62,7 @@ function readLanguages(folder) {
       const original = base[key] || (PLURAL.test(key) && base[stem(key) + '_other']);
       if (!original) { result.notes.push(`${file}: ${key} is not used any more`); continue; }
       if (!text) continue; // not translated yet
-      const wrong = problem(text, original);
+      const wrong = problem(text, original, PLURAL.test(key));
       if (wrong) result.problems.push(`${file}: ${key} ${wrong}`);
       else texts[key] = text;
     }

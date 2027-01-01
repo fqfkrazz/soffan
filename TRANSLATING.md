@@ -21,7 +21,8 @@ Your translation becomes part of Soffan, under the same [license](LICENSE) as th
 
 - `{{name}}` is replaced by something while the app runs. Keep it as it is, but put it where it belongs in the sentence.
 - Texts ending in `_one` and `_other` are singular and plural. Other languages can have more forms (`_zero`, `_two`,
-  `_few`, `_many`), and Weblate shows the ones yours needs.
+  `_few`, `_many`), and Weblate shows the ones yours needs. Use `{{count}}` in the singular too if your language also
+  uses it for 21 and 31.
 - The texts are read from three meters away. Short is better, above all on buttons: `menu`, `filter`, `sort` and
   `details`.
 - *Soffan*, *Jellyfin*, *Seerr* and *Quick Connect* are names. In `player.stillThere` a joke about the sofa is fine.
@@ -37,7 +38,9 @@ The settings in Weblate:
 | File format | i18next JSON file v4 |
 | File mask | `lang/*.json` |
 | Monolingual base language file | `lang/en.json` |
+| Edit base file | off |
 | Template for new translations | empty |
+| Adding new translation | Create new language file |
 | Language code style | BCP style using hyphen as a separator |
 | Version control system | GitHub pull request |
 

@@ -37,13 +37,14 @@ function files() {
 
 function broken() {
   const write = (name, texts) => fs.writeFileSync(path.join(folder, name), JSON.stringify(texts));
-  write('en.json', { a: { hi: 'Hi {{name}}', left_one: '{{count}} left', left_other: '{{count}} left' } });
+  write('en.json', { a: { hi: 'Hi {{name}}', left_one: '{{count}} left', left_other: '{{count}} left', day_one: 'One day', day_other: '{{count}} days' } });
+  write('ru.json', { a: { hi: '\u041f\u0440\u0438\u0432\u0435\u0442, {{name}}', day_one: '{{count}} \u0434\u0435\u043d\u044c', day_few: '{{count}} \u0434\u043d\u044f' } });
   write('pl.json', { a: { hi: 'Cześć {{name}}', left_one: 'jeden', left_few: '{{count}} zostały', left_many: '{{count}} zostało', left_other: '{{count}} zostało' } });
-  write('pt_BR.json', { a: { hi: 'Oi {{name}}' } });
+  write('pt_BR.json', { a: { hi: 'Oi {{name}}', day_other: '{{count}} dias' } });
   write('de.json', { a: { hi: '', gone: 'weg' } });
   let read = build.readLanguages(folder);
   assert.deepStrictEqual(read.problems, []);
-  assert.deepStrictEqual(Object.keys(read.languages), ['en', 'pl', 'pt-BR']);
+  assert.deepStrictEqual(Object.keys(read.languages), ['en', 'pl', 'pt-BR', 'ru']);
   assert.strictEqual(read.languages.pl.name, 'Polski');
   assert.strictEqual(read.languages.pl.texts['a.left_few'], '{{count}} zostały');
   assert(read.notes.some((n) => n.includes('a.gone')) && read.notes.some((n) => n.startsWith('de.json: 0 %')), read.notes.join());
@@ -76,7 +77,7 @@ function broken() {
   assert((await page.textContent('#screens')).includes('Sign in with Quick Connect'));
   const closest = await page.evaluate(() => {
     const tag = (t) => { Object.defineProperty(navigator, 'language', { value: t, configurable: true }); S.i18n.choose(''); return S.i18n.code(); };
-    return ['sv', 'sv-FI', 'SV_se', 'en-US', 'pt-BR', ''].map(tag);
+    return ['sv', 'sv-FI', 'SV_se', 'en-US', 'xx-YY', ''].map(tag);
   });
   assert.deepStrictEqual(closest, ['sv', 'sv', 'sv', 'en', 'en', 'en']);
   await page.context().close();
