@@ -1,11 +1,12 @@
 # Soffan
 
-Jellyfin (titta) och Seerr (önska) i samma app för Samsung-TV.
+Jellyfin (titta) och Seerr (önska) i samma app, för Samsung-TV, Google TV, Windows och Linux.
 
 [In English](README.md), med mer om bryggan på en server och om att bygga och testa · [Hjälp till att översätta](TRANSLATING.md)
 
 **Status:** ett hobbyprojekt, gjort för och provat på en Samsung S95B (2022, Tizen 6.5). Andra modeller är inte
-provade, så berätta gärna hur det går. Soffan har ingen koppling till Jellyfin, Seerr, TMDB eller Samsung.
+provade, så berätta gärna hur det går. Versionerna för Google TV, Windows och Linux är nya och minst provade. Soffan har ingen
+koppling till Jellyfin, Seerr, TMDB, Samsung eller Google.
 
 ![Startsidan, med det du har börjat se och önskemålen som har kommit](docs/home.png)
 
@@ -35,11 +36,13 @@ Inget behöver installeras på din server.
 
 - Jellyfin **10.9 eller nyare**
 - **Seerr** eller Jellyseerr kopplad till Jellyfin, för önskemål, Upptäck och trailers. Resten fungerar utan
-- En Samsung-TV från 2018 eller senare
-- En dator med [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) på samma nätverk som TV:n
-- Ett Samsung-konto, för certifikatet som TV:n kräver
+- Något av detta:
+  - En Samsung-TV från 2018 eller senare, en dator med [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) på samma
+    nätverk, och ett Samsung-konto för certifikatet som TV:n kräver
+  - En TV eller box med Google TV eller Android TV 8 eller senare
+  - En dator med Windows 10 eller 11, eller Linux, med 64-bitars processor från Intel eller AMD
 
-## Installera
+## Installera på en Samsung-TV
 
 1. På TV:n: öppna **Apps**, skriv `12345` med fjärrkontrollen, slå på **Developer mode** och skriv datorns IP-adress.
    Starta om TV:n.
@@ -47,6 +50,24 @@ Inget behöver installeras på din server.
    senaste versionen och installera den filen.
 3. Spara en kopia av certifikatet som Apps2Samsung gör. Nya versioner måste signeras med samma, annars får du
    avinstallera appen först.
+
+## Installera på Google TV
+
+1. Hämta `Soffan-…-GoogleTV.apk` från den senaste versionen.
+2. För över filen till TV:n, till exempel med ett USB-minne eller en app som skickar filer, och öppna den där. TV:n frågar om
+   den appen får installera andra. Stäng av det igen efteråt.
+3. Sedan finns Soffan bland dina appar.
+
+## Installera på en dator
+
+- **Windows:** hämta `Soffan-…-Windows.exe` från den senaste versionen och öppna den. Programmet installeras bara för dig och
+  kräver ingen administratör. Filen är inte signerad, så Windows varnar för en okänd utgivare: välj **Mer information** och
+  **Kör ändå**. Gör det bara med en fil härifrån.
+- **Ubuntu och Debian:** hämta `Soffan-…-Linux.deb` och installera med `sudo apt install ./Soffan-…-Linux.deb`.
+- **Annan Linux:** hämta `Soffan-…-Linux.AppImage`, tillåt att filen körs som program och öppna den.
+
+Musen fungerar som du väntar dig: klicka för att välja, högerknappen går tillbaka och dubbelklick ger helskärm. Pilarna, Enter
+och Esc fungerar som på en fjärrkontroll, och mellanslag pausar.
 
 ## Första starten
 

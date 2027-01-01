@@ -1,11 +1,12 @@
 # Soffan
 
-Jellyfin (watch) and Seerr (request) in one app for Samsung TVs. *Soffan* is Swedish for *the sofa*.
+Jellyfin (watch) and Seerr (request) in one app, for Samsung TVs, Google TV, Windows and Linux. *Soffan* is Swedish for *the sofa*.
 
 [På svenska](README.sv.md) · [Help translate](TRANSLATING.md)
 
 **Status:** a hobby project, made for and tried on a Samsung S95B (2022, Tizen 6.5). Other models have not been tried,
-so please tell how it goes. Soffan has no ties to Jellyfin, Seerr, TMDB or Samsung.
+so please tell how it goes. The versions for Google TV, Windows and Linux are new, and the least tried. Soffan has no ties
+to Jellyfin, Seerr, TMDB, Samsung or Google.
 
 ![The home screen, with what has been started and the requests that have arrived](docs/home.png)
 
@@ -36,11 +37,13 @@ Nothing has to be installed on your server.
 
 - Jellyfin **10.9 or newer**
 - **Seerr** or Jellyseerr connected to Jellyfin, for requests, Discover and trailers. The rest works without it
-- A Samsung TV from 2018 or later
-- A computer with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) on the same network as the TV
-- A Samsung account, for the certificate that the TV wants
+- One of these:
+  - A Samsung TV from 2018 or later, a computer with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) on the
+    same network, and a Samsung account for the certificate that the TV wants
+  - A TV or box with Google TV or Android TV 8 or later
+  - A computer with Windows 10 or 11, or Linux, with a 64-bit processor from Intel or AMD
 
-## Install
+## Install on a Samsung TV
 
 1. On the TV: open **Apps**, type `12345` on the remote, turn on **Developer mode** and enter the computer's IP
    address. Restart the TV.
@@ -48,6 +51,24 @@ Nothing has to be installed on your server.
    the latest release and install that file.
 3. Keep a copy of the certificate that Apps2Samsung makes. Updates have to be signed with the same one, otherwise the
    app has to be uninstalled first.
+
+## Install on Google TV
+
+1. Download `Soffan-…-GoogleTV.apk` from the latest release.
+2. Get it to the TV, for example on a USB stick or with an app that sends files, and open it there. The TV asks whether that
+   app may install others. Turn that off again afterwards.
+3. Soffan is then among your apps.
+
+## Install on a computer
+
+- **Windows:** download `Soffan-…-Windows.exe` from the latest release and open it. It is installed for you only, and needs no
+  administrator. The file is not signed, so Windows warns about an unknown publisher: choose **More info** and **Run anyway**.
+  Only do so with a file from the releases here.
+- **Ubuntu and Debian:** download `Soffan-…-Linux.deb` and install it with `sudo apt install ./Soffan-…-Linux.deb`.
+- **Other Linux:** download `Soffan-…-Linux.AppImage`, allow it to be run as a program, and open it.
+
+The mouse does what you expect: click to choose, the right button goes back, and a double click gives full screen. The
+arrows, Enter and Esc work as on a remote control, and the space bar pauses.
 
 ## The first start
 
@@ -140,6 +161,9 @@ unencrypted, so use the releases on GitHub for everything else.
 - Requests for 4K in Seerr are not supported.
 - **CSRF Protection** in Seerr has to be off, which is the default.
 - Languages written from right to left work, but the layout is not mirrored.
+- What you have started shows on the home screen of a Samsung TV only, and a picture of your own cannot be the background on
+  Google TV yet.
+- On a computer Jellyfin converts the sound when it is Dolby Digital or DTS, and the picture is then sent unchanged.
 
 ## Build and test
 
@@ -164,8 +188,14 @@ To run the app in a browser, run `npm run texts` first and open `app/index.html`
 | `tools/build.js` | Checks the texts and packages the app |
 | `test/` | Simulated servers and the tests |
 | `bridge/` | For running the bridge on a server |
+| `desktop/` | The program for Windows and Linux, which shows `app/` with Electron |
+| `android/` | The app for Google TV, which shows `app/` with ExoPlayer behind it |
 
-To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.10.2`.
+The program for computers is built with `npm install` and `npm run build` in `desktop/`. The one for Google TV needs
+`node android/prepare.js`, and then Gradle 9.9 with JDK 17 and the Android SDK: `gradle assembleDebug` in `android/`.
+What differs between them goes through `app/js/host.js`.
+
+To release a version: change it in `app/config.xml`, `app/js/util.js` and `desktop/package.json`, and push a tag such as `v0.10.2`.
 
 ## License
 
