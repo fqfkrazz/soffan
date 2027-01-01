@@ -22,9 +22,12 @@ so please tell how it goes. Soffan has no ties to Jellyfin, Seerr, TMDB or Samsu
 - Skips intros and recaps, goes on to the next episode, and asks if you are still there after three in a row
 - The other episodes of the season below the timeline, audio tracks, subtitles and technical information
 - Trailers from YouTube
-- What you have started next to the app's icon on the TV's home screen, on TVs that allow it
-- Pictures from your own library in the background, or a plain one if you prefer that
+- What you have started next to the app's icon on the TV's home screen, with the episode and the time left, on TVs that
+  allow it
+- A background of your own choice: pictures from your library, colors that blend, a picture sent from your phone, or none
+- Your own order of the rows on the home page and of the buttons in the menu
 - Several languages. It follows the TV, or you choose in the settings
+- And something that hides in the sofa
 
 Nothing has to be installed on your server.
 
@@ -75,6 +78,9 @@ by a third party, not by Jellyfin.
 - Plain `http` is allowed in the home network (and Tailscale) only. It is not encrypted there.
 - Soffan collects nothing. The statistics on the page **About Soffan** stay on the TV. Posters in Discover come from
   TMDB, and trailers from YouTube, so they see that somebody at your address is looking.
+- When you send a picture from your phone, the TV opens a page on the home network for it. It takes one picture, only with
+  the code that the TV shows, and closes when the picture is there, when you leave, and after ten minutes. The picture goes
+  unencrypted over the home network, stays on the TV, and is removed when you sign out.
 - What you have started can be seen on the TV's home screen by everyone who uses the TV.
 - Sign out in the settings and remove the app before you give away the TV.
 - **Developer mode** lets the computer with the address you entered install apps on the TV. Do not enter an address that
@@ -156,7 +162,7 @@ To run the app in a browser, run `npm run texts` first and open `app/index.html`
 | `test/` | Simulated servers and the tests |
 | `bridge/` | For running the bridge on a server |
 
-To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.8.0`.
+To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.9.0`.
 
 ## License
 

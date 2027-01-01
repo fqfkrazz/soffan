@@ -112,7 +112,9 @@ const step = (s) => console.log('ok  ' + s);
     await t.key('Enter'); await t.wait(200);
   };
   await openSettings();
-  await t.go('Koppla från Seerr'); await t.key('Enter'); await t.wait(500);
+  await t.go('Koppla om Seerr'); await t.key('ArrowRight'); // they share a row
+  assert.strictEqual(await t.focused(), 'Koppla från Seerr');
+  await t.key('Enter'); await t.wait(500);
   assert.strictEqual((await t.stored()).seerr, null);
   await t.page.waitForSelector('.topbar');
   await openSettings();

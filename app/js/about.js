@@ -3,7 +3,7 @@
 
 S.about = (function () {
   var el = S.el;
-  var NEWS = ['newsBackground', 'newsLanguages', 'newsTimeLeft', 'newsList', 'newsLibrary'];
+  var NEWS = ['newsArrange', 'newsBackground', 'newsHomeScreen', 'newsLanguages', 'newsHidden'];
   // TMDB wants these words, so they are not translated. See https://developer.themoviedb.org/docs/faq
   var TMDB = 'This product uses the TMDB API but is not endorsed or certified by TMDB.';
   var PER_CALL = 500;
@@ -54,6 +54,29 @@ S.about = (function () {
     return [ask('system/model_name'), version && 'Tizen ' + version].filter(Boolean).join(' · ') || S.t('common.unknown');
   }
 
+  /* The national anthem, for as long as the page is open. It is remembered if the user does not want it. */
+  function musicButton() {
+    function label() { return '♪ ' + S.t(S.sound.isPlaying() ? 'about.musicOff' : 'about.musicOn'); }
+    function update() { button.textContent = label(); }
+    function play() {
+      S.sound.anthem(update);
+      update();
+    }
+    var button = S.ui.button(label(), function () {
+      if (S.sound.isPlaying()) {
+        S.sound.stop();
+        S.storage.set('music', false);
+        update();
+      } else {
+        S.storage.remove('music');
+        play();
+      }
+    });
+    button.start = function () { if (S.storage.get('music') !== false) play(); };
+    button.onReturn = button.update = update;
+    return button;
+  }
+
   function screen() {
     var page = S.ui.screen('about');
     var jf = S.jf.session();
@@ -84,10 +107,21 @@ S.about = (function () {
       return el('div', { class: 'news', text: S.t('about.' + name) });
     })));
 
+    var music = musicButton();
+    var back = S.ui.button(S.t('common.back'), function () { S.app.pop(); });
+    var shown = false;
+    page.onShow = function () {
+      if (shown) return music.update(); // the game has turned it off
+      shown = true;
+      S.nav.focus(back); // and not the sofa, which has something to hide
+      music.start();
+    };
+    page.onDestroy = S.sound.stop;
+
     [el('div', { class: 'about-top' }, [
-      el('img', { class: 'about-logo', src: 'css/soffa.svg', alt: '' }),
+      el('div', { class: 'about-logo focusable', onSelect: S.game.open }, [el('img', { src: 'css/soffa.svg', alt: '' })]), // see game.js
       el('div', { class: 'about-name' }, [el('h1', { text: 'Soffan' }), el('p', { text: S.t('about.version', { version: S.VERSION }) + ' · ' + S.t('about.tagline') })]),
-      S.ui.button(S.t('common.back'), function () { S.app.pop(); })
+      music, back
     ]),
     el('h2', { text: S.t('about.hasWatched', { user: jf.userName }) }), facts([films, episodes, time, genre]),
     el('h2', { text: S.t('about.since', { date: S.i18n.date(since) }) }), facts(here),

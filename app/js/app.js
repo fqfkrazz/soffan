@@ -40,6 +40,7 @@
     event.preventDefault();
     if (screen.onKey) return screen.onKey(code);
 
+    if (S.game.key(code)) return;
     if (code === K.LEFT || code === K.UP || code === K.RIGHT || code === K.DOWN) S.nav.move(screen.el, code);
     else if (code === K.ENTER) S.nav.select();
     else if (code === K.BACK || code === K.ESC || code === K.BACKSPACE) {

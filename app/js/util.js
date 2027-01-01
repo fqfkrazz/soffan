@@ -4,7 +4,7 @@
 var S = window.S || {};
 window.S = S;
 
-S.VERSION = '0.8.0';
+S.VERSION = '0.9.0';
 
 /* Builds elements. Server data only ever goes in as text, never as HTML. */
 S.el = function (tag, props, children) {
@@ -35,6 +35,12 @@ S.storage = {
   },
   set: function (key, value) { localStorage.setItem('soffan.' + key, JSON.stringify(value)); },
   remove: function (key) { localStorage.removeItem('soffan.' + key); }
+};
+
+/* A whole number from 0 up to, but not including, limit. It cannot be guessed. */
+S.random = function (limit) { return window.crypto.getRandomValues(new Uint32Array(1))[0] % limit; };
+S.randomKey = function () {
+  return [].map.call(window.crypto.getRandomValues(new Uint8Array(16)), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
 };
 
 /* Addresses on the home network (or a Tailscale address). */

@@ -18,14 +18,8 @@ S.bridge = (function () {
 
   function origin() { return 'http://127.0.0.1:' + settings.port; }
 
-  function random(bytes) { return [].slice.call(window.crypto.getRandomValues(new Uint8Array(bytes))); }
   function makeSettings(seerr) {
-    var two = random(2);
-    return {
-      port: 49152 + (two[0] * 256 + two[1]) % 16000,
-      key: random(16).map(function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''),
-      seerr: seerr
-    };
+    return { port: 49152 + S.random(16000), key: S.randomKey(), seerr: seerr };
   }
 
   function listen() {
@@ -41,10 +35,11 @@ S.bridge = (function () {
     } catch (e) { /* then there is just no reason to show */ }
   }
 
-  function launch() {
+  /* Starts the background service, or reaches the one that runs. name says what it should do, see service/service.js. */
+  function launch(name, value) {
     var app = window.tizen.application;
     var control = new window.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default', null, null, null,
-      [new window.tizen.ApplicationControlData('soffan.bridge', [JSON.stringify(settings)])]);
+      [new window.tizen.ApplicationControlData(name, [value])]);
     listen();
     app.launchAppControl(control, app.getCurrentApplication().appInfo.packageId + '.service', function () {},
       function (error) { problem = error.name; });
@@ -68,7 +63,7 @@ S.bridge = (function () {
       throw new Error(S.t('error.bridgeStart', { reason: problem || S.t('common.unknown') }));
     }
     if (!settings || attempt || settings.seerr !== seerr) settings = makeSettings(seerr);
-    launch();
+    launch('soffan.bridge', JSON.stringify(settings));
     return pingUntil(Date.now() + WAITS[attempt]).then(function (there) { return there || start(seerr, attempt + 1); });
   }
 
@@ -89,6 +84,9 @@ S.bridge = (function () {
   return {
     available: function () { return !!(window.tizen && window.tizen.ApplicationControl && window.crypto); },
     ready: ready,
+    /* For the other things that the service can do. */
+    launchService: launch,
+    problem: function () { return problem; },
     /* Like S.request, with options.path instead of a url. */
     request: function (seerr, options) {
       // Whether the call never got to Seerr. Only then is it safe to send something that changes things again.

@@ -118,12 +118,8 @@ S.screens = (function () {
     function label() {
       return S.t('settings.background') + ': ' + S.background.options().filter(function (o) { return o.id === S.background.chosen(); })[0].label;
     }
-    var button = ui.button(label(), function () {
-      ui.choose(S.t('settings.background'), S.background.options(), S.background.chosen(), function (id) {
-        S.background.choose(id);
-        button.textContent = label();
-      });
-    });
+    var button = ui.button(label(), function () { S.app.push(S.wallpaper.screen()); });
+    button.onReturn = function () { button.textContent = label(); };
     return button;
   }
 
@@ -245,22 +241,53 @@ S.screens = (function () {
 
   /* ---------- top menu ---------- */
 
+  /* The buttons in the order they have from the start, see order.js. */
+  function menuItems(views) {
+    var items = [{ id: 'search', label: S.t('menu.search'), open: search }];
+    if (S.seerr.session()) items.push({ id: 'discover', label: S.t('menu.discover'), open: discover });
+    views.forEach(function (view) {
+      items.push({ id: 'library.' + view.Id, label: view.Name, open: function () { return library(view); } });
+    });
+    if (S.seerr.session()) items.push({ id: 'requests', label: S.t('menu.requests'), open: requests });
+    items.push({ id: 'settings', label: S.t('menu.settings'), open: settings });
+    return items;
+  }
+
   function topMenu(screen, views) {
     var bar = el('nav', { class: 'topbar scroll-x' });
-    function add(label, action) { bar.appendChild(ui.button(label, action, 'nav-item')); }
-    add(S.t('menu.search'), function () { S.app.push(search()); });
-    if (S.seerr.session()) add(S.t('menu.discover'), function () { S.app.push(discover()); });
-    views.forEach(function (view) { add(view.Name, function () { S.app.push(library(view)); }); });
-    if (S.seerr.session()) add(S.t('menu.requests'), function () { S.app.push(requests()); });
-    add(S.t('menu.settings'), function () { S.app.push(settings()); });
+    S.order.sorted('menu', menuItems(views)).forEach(function (item) {
+      bar.appendChild(ui.button(item.label, function () { S.app.push(item.open()); }, 'nav-item'));
+    });
     screen.el.insertBefore(bar, screen.body);
     screen.el.appendChild(ui.live(el('div', { class: 'clock' }), function () { return S.formatClock(new Date()); }));
   }
 
   /* ---------- home ---------- */
 
+  /* The rows in the order they have from the start: those from Jellyfin have load, and those from Seerr have list. */
+  function homeRows(views) {
+    var seerr = S.seerr.session();
+    var rows = [
+      { id: 'resume', label: S.t('home.resume'), load: S.jf.resume },
+      { id: 'nextUp', label: S.t('home.nextUp'), load: S.jf.nextUp }
+    ];
+    if (seerr) rows.push({ id: 'arrived', label: S.t('home.arrived'), load: arrivedWishes });
+    rows.push({ id: 'myList', label: S.t('home.myList'), load: S.jf.favorites });
+    views.forEach(function (view) {
+      rows.push({ id: 'latest.' + view.Id, label: S.t('home.latest', { library: view.Name }), load: function () { return S.jf.latest(view.Id); } });
+    });
+    if (seerr) {
+      ['trending', 'popularMovies', 'popularTv', 'upcomingMovies'].forEach(function (name) {
+        rows.push({ id: name, label: S.seerr.titleOf(S.seerr.LISTS[name]), list: S.seerr.LISTS[name] });
+      });
+    }
+    return rows;
+  }
+
   function home() {
     var screen = ui.screen('with-bar');
+    var arranged = S.order.changes();
+    var placed = {};
     var views = S.jf.views();
     var plays = S.player.plays();
     var stale = false;
@@ -275,6 +302,7 @@ S.screens = (function () {
 
     /* What is started and watched changes when something is played, here or on another device. */
     function refresh() {
+      if (arranged !== S.order.changes()) return goHome();
       if (!stale && plays === S.player.plays()) return;
       stale = false;
       plays = S.player.plays();
@@ -291,25 +319,22 @@ S.screens = (function () {
     screen.onDestroy = function () { document.removeEventListener('visibilitychange', visibility); };
     document.addEventListener('visibilitychange', visibility);
 
-    ownRow(S.t('home.resume'), S.jf.resume);
-    ownRow(S.t('home.nextUp'), S.jf.nextUp);
-    if (S.seerr.session()) ownRow(S.t('home.arrived'), arrivedWishes);
-    ownRow(S.t('home.myList'), S.jf.favorites);
-    var latest = el('div');
-    screen.body.appendChild(latest);
-
-    if (S.seerr.session()) {
-      ['trending', 'popularMovies', 'popularTv', 'upcomingMovies'].forEach(function (name) {
-        listRow(screen, S.seerr.LISTS[name]);
+    /* Adds the rows that are not there yet, each before the one that comes after it. */
+    function place(known) {
+      var rows = S.order.sorted('home', homeRows(known));
+      rows.forEach(function (entry, i) {
+        if (placed[entry.id]) return;
+        var row = placed[entry.id] = entry.list ? listRow(screen, entry.list) : ownRow(entry.label, entry.load);
+        var next = rows.slice(i + 1).filter(function (later) { return placed[later.id]; })[0];
+        if (next) screen.body.insertBefore(row, placed[next.id]);
       });
     }
+    place([]); // the libraries are not known until Jellyfin has answered
 
     views.then(function (list) {
       if (!screen.alive) return;
       topMenu(screen, list);
-      list.forEach(function (view) {
-        latest.appendChild(ownRow(S.t('home.latest', { library: view.Name }), function () { return S.jf.latest(view.Id); }));
-      });
+      place(list);
       S.app.ensureFocus(screen);
     }).catch(function (error) {
       if (!screen.alive) return;
@@ -561,6 +586,7 @@ S.screens = (function () {
       var term = field.input.value.trim();
       if (!term || term === last) return;
       last = term;
+      if (S.game.isWord(term)) setTimeout(S.game.open, 0); // when the field has let go of the focus
       S.clear(results);
       var scope = { body: results, el: screen.el, alive: true };
       var current = function () { return screen.alive && term === last; };
@@ -941,20 +967,23 @@ S.screens = (function () {
     screen.body.appendChild(el('p', { text: S.t('settings.account', { server: 'Jellyfin', user: jf.userName, address: jf.url }) }));
     screen.body.appendChild(el('p', { text: seerr
       ? S.t('settings.account', { server: 'Seerr', user: seerr.name, address: seerr.url }) : 'Seerr: ' + S.t('seerr.notConnected') }));
+    function together(buttons) { screen.body.appendChild(el('div', { class: 'pair' }, buttons)); }
+    function arrange(label, name, entries) {
+      return ui.button(label, function () { S.app.push(S.order.screen(name, label, S.jf.views().then(entries))); });
+    }
     screen.body.appendChild(ui.button(S.t('about.button'), function () { S.app.push(S.about.screen()); }));
     screen.body.appendChild(languageButton(function () {
       goHome();
       S.app.push(settings());
     }));
     screen.body.appendChild(backgroundButton());
-    screen.body.appendChild(ui.button(S.t(seerr ? 'seerr.reconnect' : 'seerr.connect'), function () {
-      S.app.push(seerrSetup(false));
-    }));
-    if (seerr) {
-      screen.body.appendChild(ui.button(S.t('seerr.disconnect'), function () { S.seerr.signOut().then(goHome); }));
-    }
+    together([arrange(S.t('settings.arrangeHome'), 'home', homeRows), arrange(S.t('settings.arrangeMenu'), 'menu', menuItems)]);
+    together([
+      ui.button(S.t(seerr ? 'seerr.reconnect' : 'seerr.connect'), function () { S.app.push(seerrSetup(false)); }),
+      seerr && ui.button(S.t('seerr.disconnect'), function () { S.seerr.signOut().then(goHome); })
+    ]);
     screen.body.appendChild(ui.button(S.t('settings.signOut'), function () {
-      signOut().then(S.stats.clear);
+      signOut().then(S.stats.clear).then(S.background.forget);
     }));
     if (window.tizen) screen.body.appendChild(el('p', { class: 'note', text: S.t('settings.homeScreen', { status: S.preview.status() }) }));
     screen.body.appendChild(el('p', { class: 'note', text: 'Soffan ' + S.VERSION }));

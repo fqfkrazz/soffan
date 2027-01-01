@@ -85,6 +85,7 @@ const step = (s) => console.log('ok  ' + s);
   await press('Bakgrund: Bilder från biblioteket');
   await press('Enfärgad');
   assert.deepStrictEqual(await pictures(), []);
+  await key('Escape');
   assert.strictEqual(await page.evaluate(() => S.nav.current().textContent), 'Bakgrund: Enfärgad');
   await later();
   assert.deepStrictEqual(await pictures(), []);
@@ -94,6 +95,7 @@ const step = (s) => console.log('ok  ' + s);
   await press('Inställningar'); await press('Bakgrund: Enfärgad'); await press('Bilder från biblioteket'); await wait(1900);
   assert.strictEqual((await pictures()).length, 1);
   await shot('61-background-settings');
+  await key('Escape');
   step('it can be turned off and on, and the app remembers it');
 
   await page.evaluate(() => sessionStorage.setItem('signedOut', '1'));

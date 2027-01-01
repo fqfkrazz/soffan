@@ -15,13 +15,14 @@ S.preview = (function () {
   var retry = null;
   var status = ['notYet']; // the text under "homeScreen" and its values
 
+  /* The TV this was made on shows the title only, never the subtitle. So the title has all there is to say. */
   function tile(item, index) {
     var episode = item.Type === 'Episode';
     var data = item.UserData || {};
-    var subtitle = [episode ? S.ui.episodeCode(item) : '', S.ui.timeLeft(item)]
-      .filter(Boolean).join(' · ');
+    var more = [episode ? S.ui.episodeCode(item) : '', S.ui.timeLeft(item)].filter(Boolean);
+    var subtitle = more.join(' · ');
     return {
-      title: episode ? item.SeriesName : item.Name,
+      title: [episode ? item.SeriesName : item.Name].concat(more).join(' · '),
       subtitle: subtitle || undefined, // left out when empty
       image_ratio: '16by9',
       image_url: S.jf.tileUrl(item, Math.round(100 * (data.PlaybackPositionTicks || 0) / (item.RunTimeTicks || Infinity))),

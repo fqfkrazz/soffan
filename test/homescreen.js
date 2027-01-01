@@ -59,7 +59,7 @@ async function runService(data, say) {
   assert.strictEqual(result.exits, 1);
   const sections = result.previews[0].sections;
   assert.deepStrictEqual(sections.map((s) => [s.title, s.tiles.map((t) => t.title + ' | ' + t.subtitle)]), [
-    ['Fortsätt titta', ['Nordljuset | 1 h 40 min kvar']], ['Nästa avsnitt', ['Stationen | S1:A2']]]);
+    ['Fortsätt titta', ['Nordljuset · 1 h 40 min kvar | 1 h 40 min kvar']], ['Nästa avsnitt', ['Stationen · S1:A2 | S1:A2']]]);
   assert.deepStrictEqual(sections.map((s) => [s.position, s.tiles.map((t) => t.position)]), [[1, [1]], [2, [1]]]);
   const tile = sections[0].tiles[0];
   assert.deepStrictEqual([tile.image_ratio, tile.is_playable, JSON.parse(tile.action_data).id], ['16by9', true, 'm0']);

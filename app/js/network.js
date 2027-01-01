@@ -42,14 +42,18 @@ S.network = (function () {
     });
   }
 
-  /* The other addresses in the TV's part of the network, never any outside the home. */
-  function neighbours() {
+  /* The TV's own address at home, or '' when there is none. */
+  function ownAddress() {
     var own = '';
     try { own = String(window.webapis.network.getIp()); } catch (e) { /* not on a TV, or not connected */ }
     // Addresses that start with 100 can belong to the internet provider.
-    if (!/^\d+\.\d+\.\d+\.\d+$/.test(own) || !S.isLocalHost(own) || /^100\./.test(own)) {
-      throw new Error(S.t('network.failed'));
-    }
+    return /^\d+\.\d+\.\d+\.\d+$/.test(own) && S.isLocalHost(own) && !/^100\./.test(own) ? own : '';
+  }
+
+  /* The other addresses in the TV's part of the network, never any outside the home. */
+  function neighbours() {
+    var own = ownAddress();
+    if (!own) throw new Error(S.t('network.failed'));
     var start = own.slice(0, own.lastIndexOf('.') + 1);
     var list = [];
     for (var i = 1; i < 255; i++) if (start + i !== own) list.push(start + i);
@@ -117,6 +121,7 @@ S.network = (function () {
       return current.done;
     },
     stop: stop,
+    ownAddress: ownAddress,
     /* Gives a promise of whether there is a bridge at a server's address. */
     isBridge: function (url) {
       return isBridge(S.request({ url: url + '/soffan', timeout: TIMEOUT })).catch(function () { return false; });

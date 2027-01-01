@@ -156,6 +156,12 @@ function fromCrowdin() {
   await press('Information'); await check('information');
   while (await page.evaluate(() => S.app.depth()) > 1) await back();
   await press('Settings'); await check('settings');
+  await press('Arrange the home page'); await check('arrange'); await back();
+  await press('Background: '); await check('background');
+  await press('Blended colors'); await check('background-colors');
+  await press('Your own picture'); await check('background-own');
+  await press('Pictures from your library'); await back();
+  await page.evaluate(() => S.game.open()); await wait(); await check('game'); await back();
   await press('About Soffan'); await wait(500); await check('about');
   assert((await page.textContent('.about')).includes('not endorsed or certified by TMDB'));
   assert(await page.evaluate(() => { const b = document.querySelector('.about .body'); return b.scrollHeight <= b.clientHeight; }), 'everything should fit');

@@ -21,9 +21,11 @@ provade, så berätta gärna hur det går. Soffan har ingen koppling till Jellyf
 - Hoppar över intro och återblick, fortsätter med nästa avsnitt, och frågar om du är kvar efter tre avsnitt i rad
 - Säsongens andra avsnitt under tidslinjen, ljudspår, undertexter och teknisk information
 - Trailers från YouTube
-- Det du har börjat se vid appens ikon på TV:ns hemskärm, på TV-apparater som tillåter det
-- Bilder från ditt eget bibliotek i bakgrunden, eller en enfärgad om du hellre vill det
+- Det du har börjat se vid appens ikon på TV:ns hemskärm, med avsnitt och tid kvar, på TV-apparater som tillåter det
+- Egen bakgrund: bilder från biblioteket, färger som tonas, en bild som du skickar från mobilen, eller ingen
+- Egen ordning på startsidans rader och på menyns knappar
 - Flera språk. Appen följer TV:n, eller så väljer du själv under Inställningar
+- Och något som gömmer sig i soffan
 
 Inget behöver installeras på din server.
 
@@ -74,6 +76,9 @@ Det är gjort av tredje part, inte av Jellyfin.
 - Okrypterad `http` tillåts bara i hemnätet (och Tailscale). Där går trafiken okrypterat.
 - Soffan samlar inte in något. Statistiken under **Om Soffan** stannar på TV:n. Omslagen i Upptäck kommer från TMDB och
   trailers från YouTube, så de ser att någon på din adress tittar.
+- När du skickar en bild från mobilen öppnar TV:n en sida på hemnätet för den. Sidan tar emot en enda bild, bara med koden
+  som TV:n visar, och stängs när bilden är framme, när du lämnar sidan på TV:n, och efter tio minuter. Bilden går okrypterat
+  över hemnätet, stannar på TV:n och tas bort när du loggar ut.
 - Det du har börjat se syns på TV:ns hemskärm för alla som använder TV:n.
 - Logga ut under Inställningar och ta bort appen innan du lämnar bort TV:n.
 - **Developer mode** låter datorn med adressen du skrev installera appar på TV:n. Skriv ingen adress som någon annan kan få.
