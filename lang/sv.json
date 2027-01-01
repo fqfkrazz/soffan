@@ -10,10 +10,7 @@
   },
   "length": {
     "days_one": "{{count}} dygn",
-    "days_other": "{{count}} dygn",
-    "hours": "{{hours}} h",
-    "hoursMinutes": "{{hours}} h {{minutes}} min",
-    "minutes": "{{minutes}} min"
+    "days_other": "{{count}} dygn"
   },
   "network": {
     "again": "Sök igen på nätverket",
@@ -104,10 +101,8 @@
     "all": "Alla",
     "atLeast": "Minst {{rating}}",
     "before1970": "Före 1970",
-    "between": "90–120 min",
     "decade": "{{year}}-talet",
     "everything": "Allt",
-    "genre": "Genre",
     "language": "Originalspråk",
     "length": "Längd",
     "onlyMissing": "Bara det vi saknar",
@@ -119,7 +114,6 @@
     "show": "Visa",
     "sorting": "Sortering",
     "started": "Påbörjat",
-    "under90": "Under 90 min",
     "unseen": "Osett",
     "year": "År"
   },
@@ -130,7 +124,6 @@
     "es": "Spanska",
     "fi": "Finska",
     "fr": "Franska",
-    "hi": "Hindi",
     "it": "Italienska",
     "ja": "Japanska",
     "ko": "Koreanska",
@@ -190,7 +183,6 @@
     "cannotConvert": "Jellyfin kan inte konvertera filen.",
     "cannotOpen": "Kunde inte öppna videon: {{reason}}",
     "converting": "TV:n kan inte spela filen som den är. Jellyfin konverterar den …",
-    "info": "Information",
     "next": "Nästa avsnitt: {{title}}",
     "nextIn": "Nästa avsnitt om {{seconds}} s: {{title}}",
     "nextInKeys": "OK: nu · Tillbaka: avbryt",
@@ -251,9 +243,7 @@
     "blocked": "Trailern får inte spelas upp utanför YouTube.",
     "failed": "Kunde inte ladda trailern. Kontrollera att TV:n når internet.",
     "keys": "OK: spela/pausa · ◀ ▶: spola · Tillbaka: stäng",
-    "loading": "Laddar trailern …",
-    "name": "Trailer",
-    "title": "{{title}} – trailer"
+    "loading": "Laddar trailern …"
   },
   "homeScreen": {
     "accepted_one": "TV:n tog emot {{count}} titel {{time}}",
@@ -297,8 +287,6 @@
     "skipsSaved": "intron överhoppade, {{time}} sparat",
     "tagline": "Jellyfin och Seerr på samma ställe",
     "time": "framför filmer och serier",
-    "trailers": "trailers",
-    "version": "Version {{version}}",
     "watchedHere": "tittat i Soffan"
   },
   "error": {
