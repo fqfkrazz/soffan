@@ -118,6 +118,53 @@ const FAKE_YOUTUBE = `(function () {
   assert(!(await shown('.actions .button')).includes('▶ Trailer'));
   step('falls back to an English trailer; no button when there is none');
 
+  // Where to stream or buy, in the country of the TV or the one chosen in Seerr.
+  const box = async (type, id) => { await page.evaluate(([t, i]) => S.screens.media(t, i), [type, id]); await wait(900); return shown('.where'); };
+  const services = () => shown('.service');
+  assert.deepStrictEqual(await shown('.where'), [], 'nothing is said when Seerr does not know');
+  await key('Escape');
+  const text = (await box('movie', 900))[0];
+  assert(text.startsWith('Streama eller köp · SverigeStreama') && text.includes('Köp (7)') && text.endsWith('Uppgifter från JustWatch'), text);
+  assert.deepStrictEqual(await services(), ['Strömmen', 'Kanalen med ett riktigt långt namn', 'Butik A', 'Butik B', 'Butik C', 'Butik D', 'Butik E', 'Butik F']);
+  await shot('14-where');
+  const meta = async () => (await shown('.meta'))[0].replace(/\s+/g, ' ');
+  const facts = () => shown('.more .info-row');
+  assert.strictEqual(await meta(), '2025 · Film · 2 h 3 min · Drama, Rymd · ★ 6.8 · IMDb 7.4 · Rotten Tomatoes 93 %');
+  assert.deepStrictEqual(await shown('.tagline'), ['Den kommer närmare.']);
+  assert.deepStrictEqual((await facts()).map((f) => f.replace(/\s/g, ' ')), ['RegiRut Regissör', 'MedverkandeAda Påhittad, Bo Påhittad, Cia Påhittad, Dan Påhittad, Eva Påhittad, Finn Påhittad', 'Premiär5 april 2025',
+    'BolagBolaget', 'LandSverige, Danmark', 'OriginaltitelThe Comet', 'Åldersgräns11', 'Ingår iHimlen-samlingen', 'Budget12 000 000 US$']);
+  assert.deepStrictEqual(await shown('.row h2'), ['Mer i samma stil']);
+  assert(await page.evaluate(() => { const on = (s) => document.querySelector('.screen:not(.hidden) ' + s).getBoundingClientRect(); return on('.row').top >= on('.where').bottom; }), 'the row is below the box');
+  const clash = () => page.evaluate(() => {
+    const own = document.querySelector('.screen:not(.hidden) .where').getBoundingClientRect();
+    return [...document.querySelectorAll('.screen:not(.hidden) .body > :not(.where):not(.row), .screen:not(.hidden) .actions .button, .screen:not(.hidden) .info-text')].filter((n) => n.getBoundingClientRect().right > own.left).map((n) => n.className);
+  });
+  assert.deepStrictEqual(await clash(), [], 'nothing is hidden by the box');
+  // Another title from the row, and back to where the user was.
+  await key('ArrowDown'); await wait();
+  assert((await focused()).includes('Saltvind'), await focused()); await shot('16-similar');
+  await key('Enter'); await wait(900);
+  assert.deepStrictEqual(await shown('h1'), ['Saltvind']);
+  assert.deepStrictEqual(await shown('.row:not(.hidden)'), [], 'no row when Seerr has nothing');
+  assert.deepStrictEqual(await facts(), ['Premiär1 mars 2025']);
+  await key('Escape'); await wait();
+  assert((await focused()).includes('Saltvind'));
+  await focusOn('.button', '+ Önska'); await key('Enter'); await wait(900);
+  assert.strictEqual((await shown('.where')).length, 1, 'there is one box also after a request');
+  await key('Escape');
+  assert((await box('movie', 901))[0].includes('Inget ställe som vi känner till'), 'another country is not shown instead');
+  await key('Escape');
+  await box('tv', 500); assert.deepStrictEqual(await services(), ['Strömmen']); assert.deepStrictEqual(await clash(), []);
+  await shot('15-where-series');
+  assert((await meta()).startsWith('2021–2023 · Serie ·') || (await meta()).startsWith('2021–2023 · Serie'), await meta()); assert((await meta()).endsWith('Rotten Tomatoes 81 %'));
+  assert.deepStrictEqual(await facts(), ['Skapad avUlla Upphov', 'Nästa avsnittS4:A1 · 3 februari 2027', 'KanalKanal Ett', 'Åldersgräns15']);
+  assert.strictEqual(mock.log.filter((r) => r.path === '/auth/me').length, 1, 'the country is asked for once');
+  mock.options.region = 'US';
+  await page.reload(); await wait(1200);
+  assert((await box('movie', 900))[0].includes('USA')); assert.deepStrictEqual(await services(), ['Stars']);
+  assert((await facts()).includes('ÅldersgränsPG-13'));
+  step('tells where a title can be streamed or bought, in the right country');
+
   assert.deepStrictEqual(errors, []);
   console.log('ALL PASSED');
   bridge.kill(); await browser.close(); mock.close();

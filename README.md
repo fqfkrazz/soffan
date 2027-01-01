@@ -18,6 +18,7 @@ so please tell how it goes. Soffan has no ties to Jellyfin, Seerr, TMDB or Samsu
   recently added titles and trends
 - The library with sorting and filters, and **Surprise me** for when you cannot decide
 - **Discover**: search and browse trends, upcoming titles, top lists and genres, and request movies or single seasons
+- Where a title can be streamed or bought in your country, who is in it, what others think of it, and more like it
 - How much time is left on everything you have started, and when a movie ends if you start it now
 - Skips intros and recaps, goes on to the next episode, and asks if you are still there after three in a row
 - The other episodes of the season below the timeline, audio tracks, subtitles and technical information
@@ -132,6 +133,8 @@ unencrypted, so use the releases on GitHub for everything else.
 ## Known limits
 
 - Trends and search results cannot be sorted or filtered, because Seerr does not support it.
+- The country for where to stream or buy is the one chosen in Seerr, in the user's own settings, and otherwise that of the
+  TV's language. Seerr does not tell where a title can be rented.
 - The texts in Discover's sortable lists follow the display language set in Seerr. Names in the library come from Jellyfin.
 - DTS and TrueHD are converted by Jellyfin, since the TV does not play them. Picture subtitles (PGS, DVD) are burned in.
 - Requests for 4K in Seerr are not supported.
@@ -162,7 +165,7 @@ To run the app in a browser, run `npm run texts` first and open `app/index.html`
 | `test/` | Simulated servers and the tests |
 | `bridge/` | For running the bridge on a server |
 
-To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.9.1`.
+To release a version: change it in `app/config.xml` and `app/js/util.js`, and push a tag such as `v0.10.0`.
 
 ## License
 
@@ -177,5 +180,6 @@ To [Jellyfin](https://jellyfin.org), [Seerr](https://github.com/seerr-team/seerr
 [Intro Skipper](https://github.com/intro-skipper/intro-skipper) and
 [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). [Litefin](https://github.com/MoazSalem/litefin) showed how
 to reach the TV's home screen, and [TizenBrew](https://github.com/reisxd/TizenBrew) that a background service can listen
-on a port. Movie data and pictures in Discover come from [TMDB](https://www.themoviedb.org). This product uses the TMDB
+on a port. Movie data and pictures in Discover come from [TMDB](https://www.themoviedb.org), and where titles can be streamed or bought from
+[JustWatch](https://www.justwatch.com). This product uses the TMDB
 API but is not endorsed or certified by TMDB.

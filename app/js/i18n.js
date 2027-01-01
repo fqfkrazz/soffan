@@ -70,9 +70,22 @@ S.i18n = (function () {
       use();
     },
     name: function () { return ALL[code].name; },
+    /* The country of the TV's language setting, such as "SE", or '' when it does not tell. */
+    country: function () {
+      var tag = String(navigator.language || '');
+      var region = /[-_]([a-z]{2})(?:[-_]|$)/i.exec(tag);
+      if (region) return region[1].toUpperCase();
+      try { return new window.Intl.Locale(tag).maximize().region || ''; } catch (e) { return ''; }
+    },
+    countryName: function (country) {
+      try { return new window.Intl.DisplayNames([code], { type: 'region' }).of(country); } catch (e) { return country; } // before 2022
+    },
     number: function (value, decimals) {
       var digits = decimals || 0;
       return Number(value || 0).toLocaleString(code, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    },
+    dollars: function (value) {
+      return Number(value).toLocaleString(code, { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 });
     },
     date: function (date) { return date.toLocaleDateString(code, { day: 'numeric', month: 'long', year: 'numeric' }); }
   };

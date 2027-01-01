@@ -255,6 +255,29 @@
     "name": "Trailer",
     "title": "{{title}} – trailer"
   },
+  "where": {
+    "buy": "Buy",
+    "nowhere": "Nowhere that we know of right now.",
+    "source": "Data from {{source}}",
+    "stream": "Stream",
+    "title": "Stream or buy · {{country}}"
+  },
+  "facts": {
+    "ageLimit": "Age limit",
+    "budget": "Budget",
+    "cast": "Cast",
+    "country": "Country",
+    "creator": "Created by",
+    "director": "Director",
+    "network": "Channel",
+    "nextEpisode": "Next episode",
+    "originalTitle": "Original title",
+    "partOf": "Part of",
+    "premiere": "Premiere",
+    "revenue": "Box office",
+    "similar": "More like this",
+    "studio": "Studio"
+  },
   "homeScreen": {
     "accepted_one": "the TV accepted {{count}} title at {{time}}",
     "accepted_other": "the TV accepted {{count}} titles at {{time}}",
@@ -329,7 +352,7 @@
     "newsBackground": "A background of your own: your colors, your picture or your library",
     "newsHidden": "Something is hiding in the sofa …",
     "newsHomeScreen": "The episode and the time left on the TV's home screen",
-    "newsLanguages": "Soffan speaks several languages. Choose one in the settings",
+    "newsWhere": "Where to stream or buy, the cast, ratings and similar titles. Look in Discover",
     "requests": "requests sent",
     "since": "On this TV since {{date}}",
     "skips": "intros skipped",

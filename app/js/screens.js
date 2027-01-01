@@ -655,9 +655,9 @@ S.screens = (function () {
     var actions = el('div', { class: 'actions' });
     var below = el('div');
     var meta = el('div', { class: 'meta' }, [el('span', { text: info.meta })]);
-    [el('h1', { text: info.title }), meta,
+    [el('h1', { text: info.title }), info.tagline && el('p', { class: 'tagline', text: info.tagline }), meta,
       el('p', { class: 'overview', text: info.overview || '' }), watched, actions, below
-    ].forEach(function (n) { screen.body.appendChild(n); });
+    ].filter(Boolean).forEach(function (n) { screen.body.appendChild(n); });
     return { meta: meta, watched: watched, actions: actions, below: below };
   }
 
@@ -854,18 +854,17 @@ S.screens = (function () {
     var screen = ui.screen('detail');
 
     function render() {
-      S.seerr.details(mediaType, tmdbId).then(function (media) {
+      Promise.all([S.seerr.details(mediaType, tmdbId), S.seerr.country()]).then(function (found) {
+        var media = found[0];
         if (!screen.alive) return;
         S.clear(screen.body);
         var old = screen.el.querySelector('.backdrop');
         if (old) screen.el.removeChild(old);
         var info = media.mediaInfo;
-        var date = media.releaseDate || media.firstAirDate || '';
         var parts = detailLayout(screen, {
           title: media.title || media.name,
-          meta: [date.slice(0, 4), S.t(mediaType === 'tv' ? 'common.series' : 'common.movie'),
-            media.voteAverage ? '★ ' + media.voteAverage.toFixed(1) : '',
-            S.seerr.statusLabel(info)].filter(Boolean).join('  ·  '),
+          tagline: media.tagline,
+          meta: S.extras.meta(media, mediaType).concat(S.seerr.statusLabel(info) || []).join('  ·  '),
           overview: media.overview,
           backdrop: S.seerr.image(media.backdropPath, 'w1280')
         });
@@ -890,6 +889,7 @@ S.screens = (function () {
         if (!parts.actions.children.length && mediaType !== 'tv') {
           parts.actions.appendChild(ui.button(S.t('request.already'), function () { S.app.pop(); }));
         }
+        S.extras.add(screen, media, mediaType, found[1], parts);
         S.app.ensureFocus(screen);
         trailerButton(screen, media.title || media.name, parts.actions, function () {
           return S.seerr.trailers(mediaType, media.id, media);

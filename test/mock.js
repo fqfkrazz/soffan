@@ -67,8 +67,18 @@ const tmdbMovie = (id, title, extra) => Object.assign({ id, mediaType: 'movie', 
 const video = (key, type, site) => ({ key, type, site: site || 'YouTube', name: type });
 // Genre 28 has three pages, with one title repeated on the second page and a last page of its own.
 const genrePage = (n) => ({ page: n, totalPages: 3, results: Array.from({ length: n === 3 ? 5 : 20 }, (_, i) => tmdbMovie(2000 + (n === 2 && i === 0 ? 19 : (n - 1) * 20 + i), 'Action ' + ((n - 1) * 20 + i), n === 1 && i === 5 ? { mediaInfo: { status: 5 } } : {})) });
-const seerrMovies = [tmdbMovie(900, 'Kometen', { relatedVideos: [video('vimeo123', 'Trailer', 'Vimeo'), video('teaser00001', 'Teaser'), video('blocked0001', 'Trailer')] }), tmdbMovie(901, 'Saltvind'), tmdbMovie(100, 'Nordljuset', { mediaInfo: { status: 5, jellyfinMediaId: 'm0' } }), tmdbMovie(902, 'Lyktan', { mediaInfo: { status: 3 } })];
+const service = (name, id) => ({ id: id || 1, name, logoPath: '/logo.png', displayPriority: 1 });
+const SHOPS = ['Butik A', 'Butik B', 'Butik C', 'Butik D', 'Butik E', 'Butik F', 'Butik G'].map((name) => service(name));
+const seerrMovies = [tmdbMovie(900, 'Kometen', { watchProviders: [{ iso_3166_1: 'US', flatrate: [service('Stars')], buy: [] }, { iso_3166_1: 'SE', link: 'https://example.com', flatrate: [service('Strömmen'), service('Kanalen med ett riktigt långt namn')], buy: SHOPS }],
+  runtime: 123, tagline: 'Den kommer närmare.', genres: [{ name: 'Drama' }, { name: 'Rymd' }], originalTitle: 'The Comet', budget: 12000000, revenue: 7,
+  credits: { cast: ['Ada', 'Bo', 'Cia', 'Dan', 'Eva', 'Finn', 'Gun'].map((name) => ({ name: name + ' Påhittad', character: 'Någon' })), crew: [{ job: 'Writer', name: 'Ida Skrivare' }, { job: 'Director', name: 'Rut Regissör' }] },
+  productionCompanies: [{ name: 'Bolaget' }], productionCountries: [{ iso_3166_1: 'SE', name: 'Sweden' }, { iso_3166_1: 'DK', name: 'Denmark' }], collection: { name: 'Himlen-samlingen' },
+  releases: { results: [{ iso_3166_1: 'US', release_dates: [{ type: 3, certification: 'PG-13', release_date: '2025-02-01T00:00:00.000Z' }] }, { iso_3166_1: 'SE', release_dates: [{ type: 1, certification: '', release_date: '2025-01-01T00:00:00.000Z' }, { type: 3, certification: '11', release_date: '2025-04-05T00:00:00.000Z' }] }] },
+  relatedVideos: [video('vimeo123', 'Trailer', 'Vimeo'), video('teaser00001', 'Teaser'), video('blocked0001', 'Trailer')] }), tmdbMovie(901, 'Saltvind', { watchProviders: [{ iso_3166_1: 'US', flatrate: [service('Stars')], buy: [] }] }), tmdbMovie(100, 'Nordljuset', { mediaInfo: { status: 5, jellyfinMediaId: 'm0' } }), tmdbMovie(902, 'Lyktan', { mediaInfo: { status: 3 } })];
 const seerrTv = { id: 500, mediaType: 'tv', name: 'Stationen', firstAirDate: '2021-01-01', posterPath: '/s.jpg', overview: 'En påhittad serie.', relatedVideos: [video('stationen01', 'Trailer')],
+  watchProviders: [{ iso_3166_1: 'SE', flatrate: [service('Strömmen')], buy: [] }],
+  createdBy: [{ name: 'Ulla Upphov' }], networks: [{ name: 'Kanal Ett' }], inProduction: false, lastAirDate: '2023-05-01', originalName: 'Stationen',
+  nextEpisodeToAir: { seasonNumber: 4, episodeNumber: 1, airDate: '2027-02-03' }, contentRatings: { results: [{ iso_3166_1: 'SE', rating: '15' }] },
   seasons: [{ seasonNumber: 0, episodeCount: 1 }, { seasonNumber: 1, episodeCount: 3 }, { seasonNumber: 2, episodeCount: 8 }, { seasonNumber: 3, episodeCount: 8 }],
   mediaInfo: { status: 4, jellyfinMediaId: 's1', seasons: [{ seasonNumber: 1, status: 5 }], requests: [] } };
 
@@ -161,7 +171,7 @@ const seerr = http.createServer(async (req, res) => {
     return data.password === 'hemligt' ? send(res, 200, { id: 7 }, { 'Set-Cookie': 'connect.sid=abc; Path=/; HttpOnly; SameSite=Lax' }) : send(res, 403, { message: 'Fel uppgifter' });
   }
   if (!/connect\.sid=abc/.test(req.headers.cookie || '')) return send(res, 403, { message: 'Ingen behörighet' });
-  if (p === '/auth/me') return send(res, 200, { id: 7, displayName: 'testare' });
+  if (p === '/auth/me') return send(res, 200, { id: 7, displayName: 'testare', settings: { streamingRegion: options.region || null } });
   if (p === '/auth/logout') return send(res, 200, {});
   if (p === '/genres/movie') return send(res, 200, [{ id: 28, name: 'Action' }, { id: 18, name: 'Drama' }]);
   if (p === '/genres/tv') return send(res, 200, [{ id: 35, name: 'Komedi' }]);
@@ -179,6 +189,9 @@ const seerr = http.createServer(async (req, res) => {
     const asked = requests.some((r) => r.media.tmdbId === +m[1]);
     return send(res, 200, asked ? Object.assign({}, found, { mediaInfo: { status: 2 } }) : found);
   }
+  if (p === '/movie/900/ratingscombined') return send(res, 200, { imdb: { criticsScore: 7.4 }, rt: { criticsScore: 93, audienceScore: 88 } });
+  if (p === '/tv/500/ratings') return send(res, 200, { criticsScore: 81 });
+  if (p === '/movie/900/recommendations') return url.searchParams.get('page') === '1' ? send(res, 200, { results: seerrMovies.slice(1).map((x) => Object.assign({}, x, { mediaType: undefined })) }) : send(res, 500, {});
   if (p === '/tv/500') return send(res, 200, seerrTv);
   if (p === '/request' && req.method === 'POST') {
     requests.push({ id: requests.length + 1, status: 1, media: { tmdbId: data.mediaId, mediaType: data.mediaType } });

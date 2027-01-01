@@ -43,6 +43,7 @@ var ALLOWED = [
   ['GET', /^\/api\/v1\/genres\/(movie|tv)$/],
   ['GET', /^\/api\/v1\/search$/],
   ['GET', /^\/api\/v1\/(movie|tv)\/\d+$/],
+  ['GET', /^\/api\/v1\/(movie|tv)\/\d+\/(recommendations|ratings|ratingscombined)$/],
   ['GET', /^\/api\/v1\/request$/],
   ['POST', /^\/api\/v1\/request$/]
 ];

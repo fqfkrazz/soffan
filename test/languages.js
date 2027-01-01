@@ -145,6 +145,8 @@ function fromCrowdin() {
   while (await page.evaluate(() => S.app.depth()) > 1) await back();
   await press('My requests'); await check('requests'); await back();
   await page.evaluate(() => S.screens.media('tv', 500)); await wait(900); await check('request-series'); await back();
+  await page.evaluate(() => S.screens.media('movie', 900)); await wait(900); await check('film-in-seerr'); await back();
+  await page.evaluate(() => S.screens.media('movie', 901)); await wait(900); await check('where'); await back();
   await page.evaluate(() => S.screens.item('m0')); await wait(900); await check('movie');
   assert(/Ends at \d\d:\d\d/.test(await page.textContent('.meta')));
   await back();

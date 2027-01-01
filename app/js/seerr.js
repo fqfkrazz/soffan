@@ -65,6 +65,7 @@ S.seerr = (function () {
   };
   var LAST_PAGE = 500; // TMDB refuses pages after this one
 
+  var country = null; // a promise of where the user is, see findCountry
   var requested = {}; // what has been requested since the app started, to mark cards already on screen
 
   /* Films and series only, no people. Most lists leave out the type. */
@@ -83,6 +84,18 @@ S.seerr = (function () {
 
   function details(mediaType, tmdbId, language) {
     return api('GET', '/' + (mediaType === 'tv' ? 'tv' : 'movie') + '/' + Number(tmdbId), { language: language });
+  }
+
+  /* The country the user has chosen in Seerr, otherwise that of the TV. */
+  function findCountry() {
+    country = country || api('GET', '/auth/me').then(function (me) {
+      var chosen = me.settings && me.settings.streamingRegion;
+      return /^[A-Z]{2}$/.test(chosen) ? chosen : S.i18n.country();
+    }).catch(function () {
+      country = null; // ask again next time
+      return S.i18n.country();
+    });
+    return country;
   }
 
   /* YouTube ids, trailers before teasers. */
@@ -108,6 +121,7 @@ S.seerr = (function () {
         });
       })
       .then(function (me) {
+        country = null;
         session = { url: server.url, inner: server.inner, userId: me.id, name: me.displayName || S.jf.session().userName, token: token };
         S.storage.set('seerr', session);
         return session;
@@ -199,6 +213,20 @@ S.seerr = (function () {
         S.stats.add('requests');
         return answer;
       });
+    },
+    country: findCountry,
+    /* What critics and viewers say, as texts such as "IMDb 7.4". */
+    ratings: function (mediaType, tmdbId) {
+      var tv = mediaType === 'tv';
+      return api('GET', tv ? '/tv/' + Number(tmdbId) + '/ratings' : '/movie/' + Number(tmdbId) + '/ratingscombined').then(function (r) {
+        var imdb = r.imdb && r.imdb.criticsScore;
+        var tomatoes = (tv ? r : r.rt || {}).criticsScore;
+        return [imdb ? 'IMDb ' + Number(imdb).toFixed(1) : '', tomatoes ? 'Rotten Tomatoes ' + Number(tomatoes) + ' %' : ''].filter(Boolean);
+      });
+    },
+    similar: function (mediaType, tmdbId) {
+      return api('GET', '/' + (mediaType === 'tv' ? 'tv' : 'movie') + '/' + Number(tmdbId) + '/recommendations', { page: 1, language: S.i18n.tmdb() })
+        .then(function (r) { return titles(r.results, mediaType); });
     },
     wasRequested: function (mediaType, tmdbId) { return !!requested[mediaType + Number(tmdbId)]; },
 

@@ -17,6 +17,8 @@ provade, så berätta gärna hur det går. Soffan har ingen koppling till Jellyf
 - Startsida med Fortsätt titta, Nästa avsnitt, Önskat och klart att se, Min lista, Senast tillagt och trender
 - Biblioteket med sortering och filter, och **Överraska mig** när du inte kan bestämma dig
 - **Upptäck**: sök och bläddra bland trender, kommande titlar, topplistor och genrer, och önska filmer eller säsonger
+- Var en titel går att streama eller köpa i ditt land, vilka som är med, betyg, och liknande titlar. Landet väljer du i
+  Seerr, annars följer det TV:ns språk
 - Hur lång tid som är kvar på allt du har börjat se, och när en film slutar om du startar den nu
 - Hoppar över intro och återblick, fortsätter med nästa avsnitt, och frågar om du är kvar efter tre avsnitt i rad
 - Säsongens andra avsnitt under tidslinjen, ljudspår, undertexter och teknisk information
@@ -99,5 +101,6 @@ Musiken i **Om Soffan** är gjord för appen och har samma licens.
 
 ## Uppgifter och bilder
 
-Filmuppgifter och bilder i Upptäck kommer från [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is
+Filmuppgifter och bilder i Upptäck kommer från [TMDB](https://www.themoviedb.org), och var titlar går att streama eller
+köpa från [JustWatch](https://www.justwatch.com). This product uses the TMDB API but is
 not endorsed or certified by TMDB.
