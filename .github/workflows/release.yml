@@ -1,4 +1,5 @@
 # A tag such as v0.7.0 becomes a release with Soffan.wgt, which Apps2Samsung finds, and the programs for computers.
+# The app for Google TV is built and tried here too, but is added to the release afterwards, when its owner has signed it.
 name: Release
 on:
   push:
@@ -12,9 +13,11 @@ jobs:
     uses: ./.github/workflows/test.yml
   computers:
     uses: ./.github/workflows/computers.yml
+  google-tv:
+    uses: ./.github/workflows/google-tv.yml
 
   release:
-    needs: [test, computers]
+    needs: [test, computers, google-tv]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

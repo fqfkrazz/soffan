@@ -16,6 +16,10 @@ android {
         versionName = soffan
         versionCode = soffan.split(".").fold(0) { all, part -> all * 1000 + part.toInt() }
     }
+    dependenciesInfo { // a list that only Google can read
+        includeInApk = false
+        includeInBundle = false
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
