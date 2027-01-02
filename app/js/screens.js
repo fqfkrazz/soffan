@@ -768,18 +768,22 @@ S.screens = (function () {
         if (kind) screen.episodeId = null; // do not go back to the episode watched last
         ui.came(screen, true);
         S.clear(screen.body);
-        var meta = [item.ProductionYear,
+        var rated = item.Type === 'Movie' || item.Type === 'Series'; // by others than Jellyfin too, so the ratings have a line of their own
+        var about = screen.about = screen.about || S.extras.about(item);
+        var meta = [years(item),
           item.Type !== 'Series' && ui.fullLength(item),
-          item.CommunityRating ? '★ ' + item.CommunityRating.toFixed(1) : '',
+          !rated && item.CommunityRating ? '★ ' + item.CommunityRating.toFixed(1) : '',
           (item.Genres || []).slice(0, 3).join(', ')].filter(Boolean).join('  ·  ');
         var parts = detailLayout(screen, {
           title: item.Type === 'Episode' ? item.SeriesName + ': ' + item.Name : item.Name,
+          tagline: item.Type === 'Movie' && (item.Taglines || [])[0],
           meta: meta, overview: item.Overview, backdrop: S.jf.backdropUrl(item)
         });
+        if (rated) screen.body.insertBefore(S.extras.ratings(item, about), parts.meta.nextSibling);
         watchedLine(item, parts.watched);
         if (item.Type !== 'Series' && item.RunTimeTicks) parts.meta.appendChild(ui.live(el('span'), function () { return endsAt(item); }));
 
-        if (item.Type === 'Series') series(screen, item, parts, render);
+        if (item.Type === 'Series') series(screen, item, about, parts, render);
         else {
           var ticks = item.UserData && item.UserData.PlaybackPositionTicks;
           parts.actions.appendChild(ui.button('▶ ' + (ticks ? S.t('details.resumeFrom', { time: S.formatTime(ticks / 10000) }) : S.t('details.play')),
@@ -789,17 +793,21 @@ S.screens = (function () {
             parts.actions.appendChild(ui.button(S.t('details.showSeries'), function () { S.screens.item(item.SeriesId); }));
           }
           markButtons(item, parts.actions, render);
+          parts.below.appendChild(S.extras.facts(item, about));
           S.app.ensureFocus(screen);
+          if (rated) S.extras.similar(screen, about);
         }
         if (kind && S.app.top() === screen) {
           S.nav.focus([].filter.call(parts.actions.children, function (button) { return button.kind === kind; })[0]);
         }
-        if (item.Type === 'Movie' || item.Type === 'Series') {
-          trailerButton(screen, item.Name, parts.actions, function () { return itemTrailers(item); });
+        if (rated) {
+          trailerButton(screen, item.Name, parts.actions, function () {
+            about.trailers = about.trailers || itemTrailers(item, about); // once, like the rest
+            return about.trailers;
+          });
         }
       }).catch(failed(screen));
     }
-
 
     /* The user can go to other episodes in the player. Come back to the one watched last. */
     function followPlayer() {
@@ -823,19 +831,31 @@ S.screens = (function () {
     return screen;
   }
 
-  /* Seerr finds trailers in the app's language first. Those Jellyfin knows about are a second choice. */
-  function itemTrailers(item) {
+  /* about is from S.extras.about. Seerr finds trailers in the app's language first. Those Jellyfin knows about are a second choice. */
+  function itemTrailers(item, about) {
     var own = S.jf.trailers(item);
     var tmdb = item.ProviderIds && item.ProviderIds.Tmdb;
     if (!tmdb) return Promise.resolve(own);
-    return S.seerr.trailers(item.Type === 'Series' ? 'tv' : 'movie', tmdb)
+    return about.details()
+      .then(function (found) { return S.seerr.trailers(item.Type === 'Series' ? 'tv' : 'movie', tmdb, found && found.media); })
       .catch(function () { return []; })
       .then(function (found) {
         return found.concat(own.filter(function (key) { return found.indexOf(key) === -1; }));
       });
   }
 
-  function series(screen, item, parts, render) {
+  /* When it came, and for a series that has ended also when that was. */
+  function years(item) {
+    var last = item.Type === 'Series' && item.Status === 'Ended' && String(item.EndDate || '').slice(0, 4);
+    return item.ProductionYear && last && last !== String(item.ProductionYear) ? item.ProductionYear + '–' + last : item.ProductionYear;
+  }
+
+  /*
+   * The episodes are what the page is for, so they are close at hand. What there is to read about the series has a tab of its own,
+   * before those of the seasons, where it can be seen also when they are many.
+   */
+  function series(screen, item, about, parts, render) {
+    var ABOUT = 'about'; // in place of the id of a season
     var tabs = el('div', { class: 'tabs scroll-x' });
     var episodes = el('div', { class: 'episodes' });
     var tmdb = item.ProviderIds && item.ProviderIds.Tmdb;
@@ -848,10 +868,28 @@ S.screens = (function () {
     episodes.appendChild(ui.sofa('small'));
 
     var shown = null;
+    function choose(id) {
+      shown = screen.seasonId = id;
+      [].forEach.call(tabs.children, function (tab) { tab.classList.toggle('set', tab.shows === id); });
+    }
+    function addTab(id, label, act) {
+      var tab = ui.button(label, act, 'tab');
+      tab.shows = id;
+      tabs.appendChild(tab);
+    }
+
+    function showAbout() {
+      if (shown === ABOUT) return;
+      choose(ABOUT);
+      var tagline = (item.Taglines || [])[0];
+      var box = ui.arrive(el('div', { class: 'about-series' }, [tagline && el('p', { class: 'tagline', text: tagline }), S.extras.facts(item, about)]));
+      S.clear(episodes).appendChild(box);
+      S.extras.similar(screen, about, box);
+    }
+
     function showSeason(season) {
       if (shown === season.Id) return;
-      shown = season.Id;
-      screen.seasonId = season.Id;
+      choose(season.Id);
       if (!episodes.querySelector('.sofa')) S.clear(episodes).appendChild(ui.sofa('small'));
       S.jf.episodes(item.Id, season.Id).then(function (list) {
         if (!screen.alive || shown !== season.Id) return;
@@ -861,11 +899,11 @@ S.screens = (function () {
           var thumb = el('div', { class: 'thumb' }, image ? [ui.image(image)] : []);
           ui.setProgress(thumb, ui.watched(episode));
           ui.setLeft(thumb, episode);
-          var choose = function () {
+          var start = function () {
             screen.episodeId = episode.Id;
             play(episode);
           };
-          var line = el('div', { class: 'episode focusable', onSelect: choose }, [
+          var line = el('div', { class: 'episode focusable', onSelect: start }, [
             thumb,
             el('div', { class: 'episode-text' }, [
               el('div', { class: 'card-title', text: (ui.isWatched(episode) ? '✓ ' : '') + episode.IndexNumber + '. ' + episode.Name }),
@@ -886,15 +924,14 @@ S.screens = (function () {
 
     S.jf.seasons(item.Id).then(function (seasons) {
       if (!screen.alive) return;
-      seasons.forEach(function (season) {
-        tabs.appendChild(ui.button(season.Name, function () { showSeason(season); }, 'tab'));
-      });
+      addTab(ABOUT, S.t('details.aboutSeries'), showAbout);
+      seasons.forEach(function (season) { addTab(season.Id, season.Name, function () { showSeason(season); }); });
       // the season last looked at, otherwise the first with something unwatched
       var first = seasons.filter(function (s) { return s.Id === screen.seasonId; })[0] || seasons.filter(function (s) {
         return s.IndexNumber !== 0 && s.UserData && s.UserData.UnplayedItemCount > 0;
       })[0] || seasons[0];
-      if (first) showSeason(first);
-      else S.clear(episodes);
+      if (!first || screen.seasonId === ABOUT) showAbout();
+      else showSeason(first);
       S.app.ensureFocus(screen);
     }).catch(function (error) {
       S.clear(episodes);

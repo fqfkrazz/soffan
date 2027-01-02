@@ -138,6 +138,7 @@
     "sv": "Svenska"
   },
   "details": {
+    "aboutSeries": "Om serien",
     "addToList": "Min lista",
     "almostDone": "Nästan klar",
     "endsAt": "Slutar {{time}}",
@@ -219,6 +220,8 @@
     "bits": "{{bits}} bitar",
     "channels_one": "{{count}} kanal",
     "channels_other": "{{count}} kanaler",
+    "closeKeys": "Tryck på valfri knapp för att stänga",
+    "closeTouch": "Tryck var som helst för att stänga",
     "convertedTo": "Konverteras till",
     "converting": "Jellyfin konverterar filen",
     "file": "Fil",
@@ -363,7 +366,7 @@
     "newsEverywhere": "Soffan finns nu även för Google TV, mobil, surfplatta, Windows, Mac och Linux",
     "newsHidden": "Något gömmer sig i soffan …",
     "newsSoft": "Mjukare övergångar mellan sidor, bilder och bakgrunder",
-    "newsWhere": "Var titlar går att se eller köpa, medverkande, betyg och liknande titlar. Se Upptäck",
+    "newsWhere": "Betyg, medverkande och liknande titlar, även för det du redan har. Upptäck visar var det går att se eller köpa",
     "requests": "önskemål skickade",
     "since": "På den här enheten sedan {{date}}",
     "skips": "intron överhoppade",

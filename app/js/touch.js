@@ -54,7 +54,19 @@ S.touch = (function () {
     return made;
   }
 
+  function backButton(act) {
+    var made = round('back', S.icon('back'), act);
+    made.setAttribute('role', 'button');
+    made.setAttribute('aria-label', S.t('common.back'));
+    return made;
+  }
+
   return {
+    /* The arrow in the corner of every page but the first, in the same place as on top of a film. */
+    back: function () { return backButton(S.pointer.back); },
+    /* The arrow in a side menu, which does what the one of the phone does. */
+    backInMenu: function () { return backButton(function () { S.app.press(S.KEY.BACK); }); },
+
     /* Called once at start-up, and only where there is a touch screen. */
     start: function () {
       document.body.classList.add('touching');
@@ -77,14 +89,14 @@ S.touch = (function () {
 
     /*
      * The buttons on top of something that fills the screen: one out of it, and with toggle three in the middle. They show when the
-     * page has the class 'controls'.
+     * page has the class 'controls'. act.back is for when there is something to close first.
      */
     buttons: function (act) {
       var play = act.toggle && round('play', S.icon('pause'), act.toggle);
       var shown = false;
       return {
         el: S.el('div', { class: 'rounds' }, [
-          round('back', S.icon('back'), function () { S.app.pop(); }),
+          backButton(act.back || function () { S.app.pop(); }),
           act.toggle && S.el('div', { class: 'rounds-middle' }, [
             round('earlier', S.el('span', { text: '−10' }), function () { act.seek(-10000); }), play,
             round('later', S.el('span', { text: '+30' }), function () { act.seek(30000); })

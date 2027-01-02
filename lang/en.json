@@ -138,6 +138,7 @@
     "sv": "Swedish"
   },
   "details": {
+    "aboutSeries": "About the series",
     "addToList": "My list",
     "almostDone": "Almost done",
     "endsAt": "Ends at {{time}}",
@@ -219,6 +220,8 @@
     "bits": "{{bits}} bits",
     "channels_one": "{{count}} channel",
     "channels_other": "{{count}} channels",
+    "closeKeys": "Press any button to close",
+    "closeTouch": "Tap anywhere to close",
     "convertedTo": "Converted to",
     "converting": "Jellyfin is converting the file",
     "file": "File",
@@ -363,7 +366,7 @@
     "newsEverywhere": "Soffan is now for Google TV, phones, tablets, Windows, Mac and Linux too",
     "newsHidden": "Something is hiding in the sofa …",
     "newsSoft": "Softer changes between pages, pictures and backgrounds",
-    "newsWhere": "Where to stream or buy, the cast, ratings and similar titles. Look in Discover",
+    "newsWhere": "Ratings, the cast and similar titles, also for what you already have. Discover tells where to stream or buy",
     "requests": "requests sent",
     "since": "On this device since {{date}}",
     "skips": "intros skipped",

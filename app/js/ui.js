@@ -49,6 +49,10 @@ S.app = (function () {
     depth: function () { return stack.length; },
     push: function (screen) {
       if (top()) hide(top(), screen.overlay);
+      if (S.host.touch && top() && !screen.overlay && !screen.covers) { // what covers the screen has an arrow of its own
+        screen.el.classList.add('with-back');
+        screen.el.appendChild(S.touch.back());
+      }
       screen.alive = true;
       stack.push(screen);
       host().appendChild(screen.el);
@@ -162,7 +166,7 @@ S.ui = {
 
   /* Fills a side menu with options { id, label } and puts the focus on the active one. */
   options: function (menu, title, options, active, onPick) {
-    S.clear(menu).appendChild(S.el('h3', { text: title }));
+    S.clear(menu).appendChild(S.el('h3', {}, [S.host.touch && S.touch.backInMenu(), S.el('span', { text: title })]));
     var current = null;
     options.forEach(function (option) {
       var on = option.id === active;
@@ -344,15 +348,15 @@ S.ui = {
 
   /*
    * A titled horizontal row that fills itself when the promise resolves. row.load(promise) fills it
-   * again. The old cards stay until the new ones are here.
+   * again. The old cards stay until the new ones are here. within is for a row that is not last on the page.
    */
-  row: function (screen, title, promise, toCard, showAll) {
+  row: function (screen, title, promise, toCard, showAll, within) {
     var track = S.el('div', { class: 'track scroll-x' }, [S.ui.sofa('small')]);
     var row = S.el('section', { class: 'row' }, [S.el('h2', { text: title }), track]);
     var shown = null;
     var round = 0; // only the latest load counts
     var awaited = true;
-    screen.body.appendChild(row);
+    (within || screen.body).appendChild(row);
     S.ui.expect(screen);
 
     function came(something) {

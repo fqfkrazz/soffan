@@ -104,7 +104,19 @@ const SHOTS = path.join(__dirname, 'shots');
   assert.strictEqual(line('Undertext'), 'Engelska - PGS');
   await shot('14-info');
   step('information about the playback');
-  await key('Escape'); assert(!(await page.isVisible('.info:not(.hidden)')) && await page.isVisible('.osd:not(.hidden)'));
+  // Whatever is pressed closes it, and does nothing else.
+  const infoShows = () => page.isVisible('.info:not(.hidden)');
+  assert((await page.textContent('.info')).includes('valfri knapp'));
+  const going = () => page.evaluate(() => [document.querySelector('video').paused, S.nav.current().textContent].join());
+  const before = await going();
+  for (const pressed of ['ArrowLeft', 'ArrowDown', 'Enter', ' ', 'Escape']) {
+    if (!(await infoShows())) { await key('Enter'); await wait(); }
+    assert(await infoShows(), 'opens again after ' + pressed);
+    await key(pressed);
+    assert(!(await infoShows()), pressed + ' closes the information');
+    assert.strictEqual(await going(), before, pressed + ' does nothing else');
+  }
+  assert(await page.isVisible('.osd:not(.hidden)'));
   await key('Escape'); assert(!(await page.isVisible('.osd:not(.hidden)')) && await page.isVisible('.player'));
   await key('Escape'); await wait(600);
   assert(mock.log.some((r) => r.path === '/Sessions/Playing/Stopped'));

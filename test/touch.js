@@ -149,7 +149,15 @@ let last = null; // for a picture when something goes wrong
   await d.wait(700);
   await d.fits('film');
   await d.shot('3-film');
-  await d.key(BACK);
+  // Every page but the first has an arrow back, in the same place.
+  const arrow = d.page.locator('.screen:not(.hidden):last-child .round-back');
+  const place = await d.box(arrow);
+  assert(place.width >= 70 && Math.abs(place.x - 32) < 2 && Math.abs(place.y - 24) < 2, JSON.stringify(place));
+  assert((await d.box(d.page.locator('.screen:not(.hidden) h1'))).y >= place.y + place.height, 'the arrow covers the title');
+  await d.tapAt(place.x + 38, place.y + 38);
+  await d.wait(200);
+  assert.strictEqual(await d.page.evaluate(() => S.app.depth()), 1);
+  assert.strictEqual(await arrow.count(), 0, 'there is nothing to go back to from the first page');
   assert.strictEqual(await top(), stood, 'the page is where it was ' + before);
   step('a tap opens a title, and Back leads to the same place');
 
@@ -190,7 +198,15 @@ let last = null; // for a picture when something goes wrong
   await d.wait(300);
   assert(await d.page.isVisible('.menu'));
   await d.shot('8-menu');
+  const arrows = () => d.page.evaluate(() => [...document.querySelectorAll('.round-back')].filter((n) => n.getClientRects().length && getComputedStyle(n).visibility === 'visible').length);
+  assert.strictEqual(await arrows(), 1, 'only the arrow of the menu shows');
   await d.tapAt(20, 900);
+  await d.wait(200);
+  assert.strictEqual(await d.page.evaluate(() => S.app.depth()), 2);
+  await d.tap(d.button('Språk'));
+  await d.wait(300);
+  const inMenu = await d.box(d.page.locator('.menu .round-back'));
+  await d.tapAt(inMenu.x + 38, inMenu.y + 38); // and so does the arrow in it
   await d.wait(200);
   assert.strictEqual(await d.page.evaluate(() => S.app.depth()), 2);
   for (const [name, file] of [['Om Soffan', '9-about'], ['Bakgrund', '10-background']]) {
@@ -198,6 +214,7 @@ let last = null; // for a picture when something goes wrong
     await d.wait(500);
     await d.fits(name);
     await d.shot(file);
+    assert(await d.page.isVisible('.screen:not(.hidden) .round-back'), name + ' has no arrow back');
     await d.key(BACK);
   }
   // The order is changed with two taps.
@@ -316,6 +333,23 @@ let last = null; // for a picture when something goes wrong
   await d.until(() => document.querySelector('video').currentTime > 0.3);
   if (!(await shown())) await d.tapAt(687, 120);
   await d.wait(300);
+  // The information goes away wherever the finger comes down, also on something that can be pressed.
+  const info = () => d.page.isVisible('.info:not(.hidden)');
+  const filmGoesOn = async (why) => assert(!(await paused()) && await d.page.isVisible('.player'), why);
+  const arrowBack = await d.box(d.page.locator('.player .round-back'));
+  for (const [where, x, y] of [['on the picture', 1200, 500], ['in the box', 300, 200], ['on the arrow', arrowBack.x + 38, arrowBack.y + 38]]) {
+    if (!(await shown())) { await d.tapAt(687, 120); await d.wait(300); }
+    await d.tap(d.button('Information'));
+    await d.wait(300);
+    assert(await info(), 'it opens');
+    assert((await d.page.textContent('.info')).includes('Tryck var som helst'));
+    if (where === 'on the picture') { await d.fits('information'); await d.shot('13-info'); }
+    await d.tapAt(x, y);
+    await d.wait(200);
+    assert(!(await info()), 'a tap ' + where + ' closes the information');
+    await filmGoesOn(where);
+  }
+  if (!(await shown())) { await d.tapAt(687, 120); await d.wait(300); }
   await d.tap(d.button('Undertexter'));
   await d.wait(300);
   await d.fits('subtitles');
@@ -325,11 +359,25 @@ let last = null; // for a picture when something goes wrong
   await d.wait(400);
   await d.fits('the film upright');
   await d.shot('14-player-upright');
-  await d.tap(d.page.locator('.round-back'));
+  await d.tap(d.page.locator('.player .round-back'));
   await d.wait(300);
   assert(!(await d.page.$('video')), 'the button for Back leaves the film');
   assert.deepStrictEqual(await d.page.evaluate(() => window.covers), [true, false]);
   step('menus in the film, and the way out');
+
+  // A series: the episodes first, and the rest in a tab of its own.
+  await d.page.evaluate(() => S.screens.item('s1'));
+  await d.page.waitForSelector('.episode');
+  await d.wait(600);
+  await d.fits('a series');
+  await d.shot('16-series');
+  await d.tap(d.button('Om serien'));
+  await d.page.waitForSelector('.about-series .card');
+  await d.wait(500);
+  await d.fits('about a series');
+  await d.shot('17-about-series');
+  await d.tap(d.page.locator('.screen:not(.hidden):last-child .round-back'));
+  step('a series, and what there is to read about it');
 
   // The game
   await d.page.evaluate(() => S.game.open());

@@ -177,13 +177,15 @@ let last = null;
     await wait(2500);
     assert(await time() > after, 'goes on: ' + after + ' ' + await time());
     await show();
-    await tap('.round-back');
+    await tap('.player .round-back');
     await until(() => !document.body.classList.contains('playing') && innerWidth < innerHeight);
     await settle();
     assert(place.top > 20 * density, 'the bars are back: ' + JSON.stringify(place));
     const stopped = () => mock.log.filter((l) => /Playing\/Stopped/.test(l.path || '')).pop();
     await becomes(async () => !!stopped(), true);
     assert(stopped() && stopped().data.PositionTicks > 0, 'Jellyfin gets to know where it stopped');
+    await tap('.round-back'); // the one on the page of the film
+    await until(() => S.app.depth() === 1);
   });
 
   // A picture of one's own, from the system's list.

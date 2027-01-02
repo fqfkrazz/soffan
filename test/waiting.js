@@ -104,7 +104,7 @@ const step = (s) => console.log('ok  ' + s);
 
   // A page with nothing at all until the answer is here.
   for (const [name, code, answer, heading] of [
-    ['a title in Jellyfin', "S.screens.item('m2')", /Items\/m2/, 'Vinterhamn'],
+    ['a title in Jellyfin', "S.screens.item('m2')", /Items\/m2(\?|$)/, 'Vinterhamn'],
     ['a title in Seerr', "S.screens.media('movie', 901)", /movie\/901(\?|$)/, 'Saltvind']
   ]) {
     hold = answer;

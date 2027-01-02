@@ -11,6 +11,7 @@ S.KEY = {
 
 S.nav = (function () {
   var current = null;
+  var READ_ON = 300;
 
   function focusables(root) {
     return [].filter.call(root.querySelectorAll('.focusable'), function (el) {
@@ -92,6 +93,15 @@ S.nav = (function () {
       if (score < bestScore) { bestScore = score; best = el; }
     });
     if (best) focus(best);
+    else if (!horizontal) readOn(sign);
+  }
+
+  /* There may be more to read where there is nothing to press. The page goes on, as long as what has the focus is in view. */
+  function readOn(sign) {
+    var page = current.closest('.scroll-y');
+    if (!page) return;
+    if (sign < 0) reveal(current);
+    else page.scrollTop += Math.max(0, Math.min(READ_ON, current.getBoundingClientRect().top - page.getBoundingClientRect().top - 20));
   }
 
   return {

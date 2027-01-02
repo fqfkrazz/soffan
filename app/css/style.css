@@ -145,7 +145,9 @@ p { margin-bottom: 20px; line-height: 1.4; }
 .rating-value { margin-left: 10px; font-weight: bold; }
 .rating-source { margin-left: 10px; font-size: 21px; color: #b9bfd3; }
 .imdb { display: inline-block; height: 30px; padding: 0 8px; border-radius: 6px; background: #f5c518; color: #000; font-size: 20px; font-weight: bold; line-height: 30px; vertical-align: middle; margin-top: -4px; }
-.more { margin-bottom: 26px; }
+.more { max-width: 1200px; margin-bottom: 26px; }
+.about-series { padding-top: 6px; }
+.about-series .tagline { margin: 0 0 14px; }
 .more .icon { flex: none; width: 28px; height: 28px; margin: 2px 14px 0 0; color: #8fa2ff; }
 .where-label .icon { width: 26px; height: 26px; margin: -4px 10px 0 0; color: #8fa2ff; }
 .more .info-row { padding: 3px 0; font-size: 24px; }
@@ -228,7 +230,10 @@ p { margin-bottom: 20px; line-height: 1.4; }
   position: absolute; left: 80px; top: 60px; width: 1100px; padding: 24px 36px 30px;
   background: rgba(10, 12, 20, 0.92); border-radius: 16px;
 }
-.info h3 { margin: 0 0 14px; }
+.info-top { position: relative; margin-bottom: 14px; }
+.info-top h3 { margin: 0; padding-right: 60px; }
+.info-top p { margin: 4px 0 0; font-size: 22px; color: #b4bace; }
+.info-top .icon { position: absolute; right: -8px; top: 0; width: 44px; height: 44px; }
 .info-row { display: flex; padding: 5px 0; font-size: 25px; line-height: 1.35; }
 .info-label { flex: none; width: 240px; color: #9aa0b5; }
 .info-text { flex: 1; min-width: 0; }
@@ -316,6 +321,7 @@ body:not(.pointing) .pointer-button { display: none; }
 
 .on-touch .body { padding: 28px 32px 40px; }
 .on-touch .with-bar .body { top: 104px; padding-top: 12px; }
+.on-touch .with-back .body { padding-top: 116px; } /* the arrow is there */
 .on-touch .topbar { right: 0; height: 104px; padding: 18px 32px; }
 .on-touch .clock { display: none; } /* there is one at the top of the screen already */
 .on-touch h1 { font-size: 46px; line-height: 1.15; }
@@ -336,7 +342,9 @@ body:not(.pointing) .pointer-button { display: none; }
 .on-touch #toast { left: 32px; right: 32px; bottom: 32px; max-width: 800px; margin: 0 auto; text-align: center; }
 .on-touch .sofa:not(.small) { top: calc(50% - 150px); }
 .on-touch #splash img { left: 50%; top: 50%; width: 320px; height: 268px; margin: -134px 0 0 -160px; }
-.on-touch .menu { width: min(640px, 88%); overflow-y: auto; }
+.on-touch .menu { width: min(640px, 88%); padding: 24px 32px 40px; overflow-y: auto; }
+.on-touch .menu h3 { display: flex; align-items: center; margin: 0 0 20px; }
+.on-touch .menu h3 .round { position: static; flex: none; margin-right: 22px; }
 .on-touch .service { max-width: 100%; }
 
 /* The focus is for keys. A finger shows by itself where it is, and what it touches gives way a little. */
@@ -388,6 +396,11 @@ body:not(.pointing) .pointer-button { display: none; }
 .rounds { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }
 .controls .rounds { opacity: 1; visibility: visible; transition: opacity 0.25s, visibility 0s; }
 .browsing .rounds-middle { visibility: hidden; }
+.with-back > .round-back, .menu .round-back { background: rgba(37, 42, 58, 0.9); z-index: 2; }
+/* One arrow at a time: that of a side menu is the one that counts. */
+.with-back:not(:last-child) > .round-back { visibility: hidden; }
+.player:has(> .menu:not(.hidden)) .rounds { visibility: hidden; }
+.with-info .rounds-middle { visibility: hidden; }
 .round-back { position: absolute; left: 32px; top: 24px; width: 76px; height: 76px; line-height: 76px; }
 .rounds-middle { position: absolute; left: 0; right: 0; top: calc(44% - 62px); height: 124px; display: flex; align-items: center; justify-content: center; }
 .round-play { width: 124px; height: 124px; line-height: 124px; margin: 0 70px; }

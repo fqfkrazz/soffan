@@ -155,6 +155,10 @@ S.jf = (function () {
         .then(function (r) { return r.Items; });
     },
     item: function (id) { return api('GET', '/Items/' + encodeURIComponent(id), withUser()); },
+    similar: function (id) {
+      return api('GET', '/Items/' + encodeURIComponent(id) + '/Similar', withUser({ limit: 16, fields: FIELDS }))
+        .then(function (r) { return r.Items; });
+    },
     seasons: function (seriesId) {
       return api('GET', '/Shows/' + encodeURIComponent(seriesId) + '/Seasons', withUser())
         .then(function (r) { return r.Items; });

@@ -25,6 +25,7 @@ S.icon = (function () {
     pause: 'M8.5 5v14 M15.5 5v14',
     triangle: 'M8 4.8v14.4L19.5 12z',
     back: 'M15 5l-7 7 7 7',
+    close: 'M6 6l12 12 M18 6L6 18',
     forward: 'M9 5l7 7-7 7',
     full: 'M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5',
     bag: 'M5 8h14l1 12.5H4z M8.5 11V6.5a3.5 3.5 0 0 1 7 0V11'

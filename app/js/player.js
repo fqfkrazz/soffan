@@ -65,10 +65,18 @@ S.player = (function () {
     var menu = S.el('div', { class: 'menu scroll-y hidden' });
     var info = S.el('div', { class: 'info hidden' });
     var upNext = S.el('div', { class: 'up-next hidden' });
-    var rounds = S.host.touch ? S.touch.buttons({ toggle: function () { setPaused(!backend.isPaused()); }, seek: function (ms) {
-      seekBy(ms);
-      showControls();
-    } }) : null;
+    var rounds = S.host.touch ? S.touch.buttons({
+      back: function () {
+        if (isOpen(menu)) closeMenu();
+        else if (isOpen(info)) closeInfo();
+        else S.app.pop();
+      },
+      toggle: function () { setPaused(!backend.isPaused()); },
+      seek: function (ms) {
+        seekBy(ms);
+        showControls();
+      }
+    }) : null;
     var el = S.el('div', { class: 'screen player' }, [spinner, subtitle, info, rounds && rounds.el, osd, offer, menu, upNext]);
     var screen = { el: el, body: el, picture: null, covers: true };
 
@@ -444,8 +452,16 @@ S.player = (function () {
 
     function toggleInfo() {
       if (!source) return;
-      info.classList.toggle('hidden');
-      if (isOpen(info)) refreshInfo();
+      if (isOpen(info)) return closeInfo();
+      info.classList.remove('hidden');
+      el.classList.add('with-info');
+      refreshInfo();
+    }
+    /* Anything that is pressed closes it, so that nobody has to look for how. */
+    function closeInfo() {
+      info.classList.add('hidden');
+      el.classList.remove('with-info');
+      if (isOpen(osd)) showControls();
     }
     function refreshInfo() {
       infoAt = Date.now();
@@ -457,7 +473,11 @@ S.player = (function () {
       }).catch(function () { /* the other lines are still right */ });
     }
     function renderInfo() {
-      S.clear(info).appendChild(S.el('h3', { text: S.t('info.title') }));
+      S.clear(info).appendChild(S.el('div', { class: 'info-top' }, [
+        S.el('h3', { text: S.t('info.title') }),
+        (S.host.touch || S.host.pointer) && S.icon('close'),
+        S.el('p', { text: S.t(S.host.touch ? 'info.closeTouch' : 'info.closeKeys') })
+      ]));
       S.playInfo.rows({
         source: source, converting: method === 'Transcode', refused: convert, server: server,
         audio: stream(audioIndex), subtitle: subtitleIndex >= 0 ? stream(subtitleIndex) : null,
@@ -530,6 +550,7 @@ S.player = (function () {
         else if (code === K.UP || code === K.DOWN) S.nav.move(menu, code);
         return;
       }
+      if (isOpen(info)) return closeInfo();
       if (code === K.STOP) return S.app.pop();
       if (code === K.LOUDER || code === K.QUIETER) return changeVolume(code === K.LOUDER);
 
@@ -540,7 +561,6 @@ S.player = (function () {
       if (back) {
         // Back closes one thing at a time, and leaves when nothing is in the way of the picture.
         if (inSeason) { S.nav.focus(playButton); showControls(); }
-        else if (isOpen(info)) info.classList.add('hidden');
         else if (shown && started && !isPaused()) { controlsUntil = 0; update(); }
         else if (offered) { offered.refused = true; update(); }
         else S.app.pop();
@@ -563,11 +583,16 @@ S.player = (function () {
 
     // The mouse and the finger, see pointer.js and touch.js.
     bar.onPoint = function (share, moving) {
+      if (isOpen(info)) closeInfo();
       if (started) seekTo(duration() * share, moving ? 1000 : 0);
       touched = true;
       showControls();
     };
     screen.onSwipe = function (up) {
+      if (isOpen(info)) {
+        if (info.scrollHeight <= info.clientHeight) closeInfo(); // otherwise the swipe was to read the rest
+        return;
+      }
       if (next || isOpen(menu) || !isOpen(osd) || !season || up === browsing()) return;
       if (up) browse();
       else S.nav.focus(bar);
@@ -596,11 +621,15 @@ S.player = (function () {
         if (upNext.contains(node)) playNext();
         return true;
       }
+      if (isOpen(info)) {
+        closeInfo();
+        return true;
+      }
       if (S.host.touch && season && season.el.contains(node) && !browsing()) { // only the top of the pictures shows
         browse();
         return true;
       }
-      if (node.closest('.focusable, .info, .menu')) return false;
+      if (node.closest('.focusable, .menu')) return false;
       if (S.host.touch) tapped(x);
       else setPaused(!isPaused());
       return true;

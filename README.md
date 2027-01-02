@@ -19,7 +19,8 @@ only, as nobody here has a Mac. Soffan has no ties to Jellyfin, Seerr, TMDB, Sam
   recently added titles and trends
 - The library with sorting and filters, and **Surprise me** for when you cannot decide
 - **Discover**: search and browse trends, upcoming titles, top lists and genres, and request movies or single seasons
-- Where a title can be streamed or bought in your country, who is in it, what others think of it, and more like it
+- Ratings, the cast and more titles like it, both for what you have and for what you have not. For the latter also where it
+  can be streamed or bought in your country
 - How much time is left on everything you have started, and when a movie ends if you start it now
 - Skips intros and recaps, goes on to the next episode, and asks if you are still there after three in a row
 - The other episodes of the season below the timeline, audio tracks, subtitles and technical information

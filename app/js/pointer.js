@@ -166,6 +166,7 @@ S.pointer = (function () {
 
   return {
     press: press,
+    back: back,
     /* Called once at start-up, and only where there can be a mouse. */
     start: function () {
       document.body.appendChild(S.el('div', { id: 'pointer' }));

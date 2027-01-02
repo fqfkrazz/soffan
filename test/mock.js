@@ -27,6 +27,13 @@ const seriesNow = () => {
   const left = allEpisodes().filter((e) => !e.UserData.Played).length;
   return Object.assign({}, series, { RecursiveItemCount: options.episodes, UserData: { UnplayedItemCount: left, PlayedPercentage: 100 - left / options.episodes * 100, Played: !left } });
 };
+// What is only in the answer about one title.
+const more = {
+  m0: { Taglines: ['När mörkret ljusnar.'], OriginalTitle: 'Aurora', OfficialRating: '11', CriticRating: 93, PremiereDate: '2010-02-12T00:00:00.0000000Z', ProductionLocations: ['Sweden'], Studios: [{ Name: 'Bolaget', Id: 'b1' }],
+    People: [{ Name: 'Ada Påhittad', Type: 'Actor', Role: 'Kapten' }, { Name: 'Bo Påhittad', Type: 'Actor' }, { Name: 'Ida Skrivare', Type: 'Writer' }, { Name: 'Rut Regissör', Type: 'Director' }] },
+  s1: { Taglines: ['Sista tåget har gått.'], Status: 'Ended', EndDate: '2023-05-01T00:00:00.0000000Z', CommunityRating: 8.1, OfficialRating: '15', Studios: [{ Name: 'Kanal Ett' }], People: [{ Name: 'Cia Påhittad', Type: 'Actor' }] },
+  e1: { CommunityRating: 7.7, PremiereDate: '2021-01-08T00:00:00.0000000Z', People: [{ Name: 'Dan Påhittad', Type: 'GuestStar' }, { Name: 'Ulla Upphov', Type: 'Director' }] }
+};
 const favorites = new Set();
 const plainById = (id) => (id === 's1' ? seriesNow() : id[0] === 'e' ? episode(+id.slice(1)) : movies[+id.slice(1)]);
 const byId = (id) => { const item = plainById(id); return favorites.has(id) ? Object.assign({}, item, { UserData: Object.assign({}, item.UserData, { IsFavorite: true }) }) : item; };
@@ -149,7 +156,8 @@ const jellyfin = http.createServer(async (req, res) => {
     const src = data.EnableDirectPlay ? source : Object.assign({}, source, { SupportsDirectPlay: false, TranscodingUrl: '/Videos/' + m[1] + '/stream?ApiKey=tok&transcode=1&TranscodeReasons=AudioCodecNotSupported,SubtitleCodecNotSupported' });
     return send(res, 200, { MediaSources: [src], PlaySessionId: 'ps1' });
   }
-  if ((m = p.match(/^\/Items\/(\w+)$/))) return send(res, 200, byId(m[1]));
+  if ((m = p.match(/^\/Items\/(\w+)\/Similar$/))) return send(res, 200, { Items: movies.slice(5, 9) });
+  if ((m = p.match(/^\/Items\/(\w+)$/))) return send(res, 200, Object.assign({}, byId(m[1]), more[m[1]]));
   if ((m = p.match(/^\/MediaSegments\/(\w+)$/))) return segments[m[1]] ? send(res, 200, { Items: segments[m[1]] }) : send(res, 404, '');
   if (p === '/Shows/s1/Seasons') return send(res, 200, { Items: [{ Id: 'se1', Name: 'Säsong 1', IndexNumber: 1, UserData: { UnplayedItemCount: 3 } }] });
   if (p === '/Shows/s1/Episodes') {
@@ -202,6 +210,8 @@ const seerr = http.createServer(async (req, res) => {
   }
   if (p === '/movie/900/ratingscombined') return send(res, 200, { imdb: { criticsScore: 7.4 }, rt: { criticsScore: 93, audienceScore: 88 } });
   if (p === '/movie/901/ratingscombined') return send(res, 200, { rt: { criticsScore: 35, criticsRating: 'Rotten' } });
+  if (p === '/movie/100/ratingscombined') return send(res, 200, { imdb: { criticsScore: 7.9 }, rt: null });
+  if (p === '/movie/100/recommendations') return send(res, 200, { results: seerrMovies.slice(0, 2) });
   if (p === '/tv/500/ratings') return send(res, 200, { criticsScore: 81 });
   if (p === '/movie/900/recommendations') return url.searchParams.get('page') === '1' ? send(res, 200, { results: seerrMovies.slice(1).map((x) => Object.assign({}, x, { mediaType: undefined })) }) : send(res, 500, {});
   if (p === '/tv/500') return send(res, 200, seerrTv);
