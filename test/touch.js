@@ -10,6 +10,7 @@ const APP = 'file:///' + path.join(__dirname, '..', 'app', 'index.html').replace
 const PHONE = { width: 412, height: 800 };
 const SIDEWAYS = { width: 880, height: 412 };
 const SMALL = { width: 360, height: 600 };
+const SMALL_SIDEWAYS = { width: 800, height: 360 };
 const TABLET = { width: 1280, height: 752 };
 let last = null; // for a picture when something goes wrong
 
@@ -246,6 +247,22 @@ let last = null; // for a picture when something goes wrong
   await d.tap(d.page.locator('.round-play'));
   assert(await paused());
   await d.shot('12-paused');
+  // Two lines of subtitles keep clear of the buttons, on a small phone too.
+  for (const size of [SMALL_SIDEWAYS, SIDEWAYS]) {
+    await d.page.setViewportSize(size);
+    await d.wait(500);
+    const gap = await d.page.evaluate(() => {
+      const text = document.querySelector('.subtitle');
+      const before = text.textContent;
+      text.textContent = 'One line\nand another';
+      const play = document.querySelector('.round-play').getBoundingClientRect();
+      const result = [play.top, text.getBoundingClientRect().top - play.bottom];
+      text.textContent = before;
+      return result;
+    });
+    assert(gap[0] > 10 && gap[1] >= 0, 'the buttons and the subtitles: ' + gap);
+    if (size === SMALL_SIDEWAYS) await d.shot('12-paused-small');
+  }
   await d.tap(d.page.locator('.round-play'));
   assert(!(await paused()));
   step('a tap shows the controls, with a large button for pause');

@@ -356,6 +356,7 @@ body:not(.pointing) .pointer-button { display: none; }
 .on-touch .player, .on-touch .trailer, .on-touch .game { touch-action: none; }
 .on-touch .season-row { touch-action: pan-x; }
 .on-touch .player .menu, .on-touch .info { touch-action: pan-y; }
+.on-touch .watched { white-space: nowrap; }
 .on-touch .subtitle { left: 6%; right: 6%; bottom: 36px; font-size: 40px; }
 .on-touch .controls .subtitle { bottom: 250px; }
 .on-touch .browsing .subtitle { display: none; }
@@ -391,6 +392,9 @@ body:not(.pointing) .pointer-button { display: none; }
 .rounds-middle { position: absolute; left: 0; right: 0; top: calc(44% - 62px); height: 124px; display: flex; align-items: center; justify-content: center; }
 .round-play { width: 124px; height: 124px; line-height: 124px; margin: 0 70px; }
 .round-play .icon { width: 64px; height: 64px; }
+@media (max-height: 760px) {
+  .rounds-middle { top: auto; bottom: 376px; } /* above two lines of subtitles */
+}
 
 /* A phone held upright. */
 @media (max-width: 1100px) {
