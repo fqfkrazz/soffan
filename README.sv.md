@@ -55,8 +55,8 @@ Inget behöver installeras på din server.
 
 ## Installera på Google TV, telefon eller platta
 
-Det är samma fil överallt: `Soffan-…-Android.apk` från den senaste versionen. Den är provad på Android 11 till 16. Den är gjord för
-Android 8 till 10 också, men där har ingen provat den än, så berätta gärna om något är fel.
+Det är samma fil överallt: `Soffan-…-Android.apk` från den senaste versionen. Den är provad på Android 10 till 16. Den är gjord för
+Android 8 och 9 också, men där har ingen provat den än, så berätta gärna om något är fel.
 
 **På en telefon eller platta** öppnar du filen och låter appen du öppnade den med installera andra. Stäng av det igen efteråt.
 Någon gång under 2027 börjar Android fråga om mer innan det installerar appar som inte kommer från Google Play.

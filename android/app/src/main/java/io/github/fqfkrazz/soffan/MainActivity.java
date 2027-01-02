@@ -169,7 +169,7 @@ public final class MainActivity extends Activity {
 
     /** The page has to know when the keyboard is closed, or a field would go on waiting for what is written. */
     private void watchKeyboard() {
-        if (Build.VERSION.SDK_INT < 30) return;
+        if (Build.VERSION.SDK_INT < 30) return; // see openPage
         // The outermost view, because those inside it are not told.
         getWindow().getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
             boolean shown = insets.isVisible(WindowInsets.Type.ime());
@@ -185,7 +185,17 @@ public final class MainActivity extends Activity {
 
     private void openPage() {
         WebView.setWebContentsDebuggingEnabled(isDebuggable());
-        web = new WebView(this);
+        web = new WebView(this) {
+            /*
+             * Android 10 and older do not tell when the keyboard is closed, but the key for Back comes here on its way to
+             * it. When there is no keyboard the page has dealt with the key already, as it was pressed and not let go.
+             */
+            @Override
+            public boolean onKeyPreIme(int key, KeyEvent event) {
+                if (Build.VERSION.SDK_INT < 30 && key == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) event("written");
+                return super.onKeyPreIme(key, event);
+            }
+        };
         web.setBackgroundColor(Color.TRANSPARENT); // the film is behind
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
