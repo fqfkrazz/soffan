@@ -156,8 +156,9 @@ let last = null;
   await press(KEY.BACK);
   for (let i = 0; i < 3 && await page.evaluate(() => document.body.classList.contains('playing')); i++) await press(KEY.BACK);
   await until(() => !document.body.classList.contains('playing'));
-  const stop = mock.log.filter((l) => /Playing\/Stopped/.test(l.path || '')).pop();
-  assert(stop && stop.data.PositionTicks > 0, 'Jellyfin gets to know where it stopped');
+  const stopped = () => mock.log.filter((l) => /Playing\/Stopped/.test(l.path || '')).pop();
+  await becomes(async () => !!stopped(), true);
+  assert(stopped() && stopped().data.PositionTicks > 0, 'Jellyfin gets to know where it stopped');
   step('Back leaves the film');
 
   /* Plays something directly with the player. Gives what it told, or the problem. */

@@ -181,8 +181,9 @@ let last = null;
     await until(() => !document.body.classList.contains('playing') && innerWidth < innerHeight);
     await settle();
     assert(place.top > 20 * density, 'the bars are back: ' + JSON.stringify(place));
-    const stop = mock.log.filter((l) => /Playing\/Stopped/.test(l.path || '')).pop();
-    assert(stop && stop.data.PositionTicks > 0, 'Jellyfin gets to know where it stopped');
+    const stopped = () => mock.log.filter((l) => /Playing\/Stopped/.test(l.path || '')).pop();
+    await becomes(async () => !!stopped(), true);
+    assert(stopped() && stopped().data.PositionTicks > 0, 'Jellyfin gets to know where it stopped');
   });
 
   // A picture of one's own, from the system's list.
