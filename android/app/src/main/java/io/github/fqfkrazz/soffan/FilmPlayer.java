@@ -45,6 +45,7 @@ final class FilmPlayer implements Player.Listener {
     private int load; // the number of the film, 0 when there is none
     private boolean ready;
     private boolean seeking;
+    private VideoSize shape = VideoSize.UNKNOWN;
 
     private final Runnable tell = new Runnable() {
         @Override
@@ -67,6 +68,10 @@ final class FilmPlayer implements Player.Listener {
         player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build());
         player.setVideoSurfaceView(surface);
         player.addListener(this);
+        // A phone can be turned while the film goes on.
+        root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) main.post(this::fit);
+        });
     }
 
     void receive(JSONObject message) throws JSONException {
@@ -216,13 +221,19 @@ final class FilmPlayer implements Player.Listener {
 
     @Override
     public void onVideoSizeChanged(@NonNull VideoSize size) {
-        if (size.width == 0 || size.height == 0 || root.getWidth() == 0) return;
-        float shape = size.width * size.pixelWidthHeightRatio / size.height;
+        shape = size;
+        fit();
+    }
+
+    /** As large as there is room for, in the shape of the film. */
+    private void fit() {
+        if (shape.width == 0 || shape.height == 0 || root.getWidth() == 0) return;
+        float ratio = shape.width * shape.pixelWidthHeightRatio / shape.height;
         int width = root.getWidth();
-        int height = Math.round(width / shape);
+        int height = Math.round(width / ratio);
         if (height > root.getHeight()) {
             height = root.getHeight();
-            width = Math.round(height * shape);
+            width = Math.round(height * ratio);
         }
         surface.setLayoutParams(new FrameLayout.LayoutParams(width, height, Gravity.CENTER));
     }

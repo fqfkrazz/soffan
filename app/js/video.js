@@ -1,5 +1,5 @@
 /*
- * What plays the film: Samsung's AVPlay on a Samsung TV, <video> on a computer and ExoPlayer on Google TV. player.js
+ * What plays the film: Samsung's AVPlay on a Samsung TV, <video> on a computer and ExoPlayer on Android. player.js
  * has the controls and knows nothing about which one it is.
  *
  * A player has canSelectAudio, profile, load(url, startMs), play, pause, isPaused, seek(ms, done), now, position,
@@ -67,7 +67,7 @@ S.video = (function () {
     };
   }
 
-  /* What this Google TV can play. Android knows, and it also depends on what the sound goes to. */
+  /* What this Android can play. Android knows, and it also depends on what the sound goes to. */
   function androidProfile(can) {
     function has(list, name) { return list.indexOf(name) !== -1; }
     var pictures = can.video.filter(function (name) { return name !== 'dovi'; });

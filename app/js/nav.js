@@ -48,14 +48,14 @@ S.nav = (function () {
     }
   }
 
-  /* still is for the mouse, which the page must not move away from. */
+  /* still is for the mouse, which the page must not move away from. A finger moves the page itself. */
   function focus(el, still) {
     if (!el) return;
     if (current && current !== el) current.classList.remove('focused');
     if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
     current = el;
     el.classList.add('focused');
-    if (still !== true) reveal(el);
+    if (still !== true && !document.body.classList.contains('touching')) reveal(el);
     if (el.onFocused) el.onFocused();
   }
 
@@ -96,6 +96,7 @@ S.nav = (function () {
 
   return {
     focus: focus,
+    reveal: reveal,
     move: move,
     current: function () { return current; },
     first: function (root) { focus(focusables(root)[0]); },

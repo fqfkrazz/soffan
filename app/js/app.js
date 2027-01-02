@@ -68,6 +68,7 @@
     if (press(code)) event.preventDefault();
   });
   if (S.host.pointer) S.pointer.start();
+  if (S.host.touch) S.touch.start();
 
   /* The sofa in the middle of the screen while the first titles load. It never waits for anything. */
   function hideSplash() {

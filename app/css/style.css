@@ -299,6 +299,126 @@ p { margin-bottom: 20px; line-height: 1.4; }
 .pointer-full { right: 14px; }
 body:not(.pointing) .pointer-button { display: none; }
 
+/*
+ * On a phone or a tablet. The page is as large as the screen (js/host.js) and is scrolled by the finger. From about 560
+ * wide for a phone held upright to 2000 for a large tablet. These have a new WebView, so what older TVs lack can be used here.
+ */
+.on-touch { -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; overscroll-behavior: none; }
+.on-touch, .on-touch body, .on-touch .screen, .on-touch #splash, .on-touch #background, .on-touch #scene,
+.on-touch #background img, .on-touch #background div, .on-touch #scene img, .on-touch .video, .on-touch .trailer-frame { width: 100%; height: 100%; }
+.on-touch body { overflow: clip; } /* not even a field that gets the focus may move all of it */
+.on-touch #av-surface { display: none; }
+.on-touch input { user-select: text; }
+.on-touch .scroll-y { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.on-touch .scroll-x { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+.on-touch .scroll-x, .on-touch .scroll-y { scrollbar-width: none; }
+.on-touch ::-webkit-scrollbar { display: none; }
+
+.on-touch .body { padding: 28px 32px 40px; }
+.on-touch .with-bar .body { top: 104px; padding-top: 12px; }
+.on-touch .topbar { right: 0; height: 104px; padding: 18px 32px; }
+.on-touch .clock { display: none; } /* there is one at the top of the screen already */
+.on-touch h1 { font-size: 46px; line-height: 1.15; }
+.on-touch .button { max-width: 100%; padding: 15px 30px; line-height: 32px; vertical-align: top; overflow: hidden; text-overflow: ellipsis; }
+.on-touch .form .body { padding-left: max(32px, calc(50% - 500px)); padding-right: max(32px, calc(50% - 500px)); }
+.on-touch .overview { max-height: none; }
+.on-touch .actions { margin-bottom: 16px; }
+.on-touch .actions .button, .on-touch .pair .button { margin-bottom: 14px; }
+.on-touch .season { margin-bottom: 14px; white-space: normal; }
+/* Rows go on to the edge of the screen. */
+.on-touch .track, .on-touch .tabs { margin-left: -32px; margin-right: -32px; padding-left: 22px; padding-right: 22px; }
+.on-touch .tabs { padding-left: 32px; padding-right: 18px; }
+.on-touch .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 24px 18px; margin: 0; }
+.on-touch .grid .card { width: auto; margin: 0; min-width: 0; }
+.on-touch .grid .art { width: 100%; height: auto; aspect-ratio: 2 / 3; }
+.on-touch .grid .note { grid-column: 1 / -1; }
+.on-touch .card .quiet { visibility: visible; } /* nothing is pointed at */
+.on-touch #toast { left: 32px; right: 32px; bottom: 32px; max-width: 800px; margin: 0 auto; text-align: center; }
+.on-touch .sofa:not(.small) { top: calc(50% - 150px); }
+.on-touch #splash img { left: 50%; top: 50%; width: 320px; height: 268px; margin: -134px 0 0 -160px; }
+.on-touch .menu { width: min(640px, 88%); overflow-y: auto; }
+.on-touch .service { max-width: 100%; }
+
+/* The focus is for keys. A finger shows by itself where it is, and what it touches gives way a little. */
+.touching .button.focused { background: #252a3a; color: inherit; }
+.touching .button.primary.focused { background: #3d5afe; }
+.touching .button.held, .touching .button.focused.held { background: #ffd866; color: #10121a; }
+.touching .card.focused .art { border-color: transparent; box-shadow: none; }
+.touching .field.focused, .touching .episode.focused { border-color: transparent; background: none; }
+.touching .field input:focus { box-shadow: 0 0 0 3px #7c90ff; }
+.touching .swatch.focused { border-color: #4a5068; box-shadow: none; }
+.touching .swatch.on { border-color: #fff; }
+.touching .about-logo.focused { transform: none; }
+.on-touch .button, .on-touch .art, .on-touch .episode { transition: transform 0.12s, background-color 0.15s; }
+.on-touch .button:active, .on-touch .card:active .art, .on-touch .episode:active { transform: scale(0.96); }
+
+/* A film or a trailer has the whole screen. Swipes there are not for the browser, except where there is something to scroll. */
+.on-touch .player, .on-touch .trailer, .on-touch .game { touch-action: none; }
+.on-touch .season-row { touch-action: pan-x; }
+.on-touch .player .menu, .on-touch .info { touch-action: pan-y; }
+.on-touch .subtitle { left: 6%; right: 6%; bottom: 36px; font-size: 40px; }
+.on-touch .controls .subtitle { bottom: 250px; }
+.on-touch .browsing .subtitle { display: none; }
+.on-touch .osd { padding: 90px 64px 30px; }
+.on-touch .osd-title { font-size: 30px; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.on-touch .osd-line { margin-bottom: 18px; }
+.on-touch .osd-bar { touch-action: none; }
+.on-touch .osd-bar:before { top: -30px; bottom: -30px; }
+.on-touch .osd-bar b, .touching .osd-bar.focused b { width: 30px; height: 30px; margin: -15px 0 0 -15px; box-shadow: none; }
+.touching .osd-bar.focused { height: 10px; }
+.on-touch .osd-buttons > .button:first-child { display: none; } /* there is a large one in the middle */
+.on-touch .offer { right: 64px; bottom: 70px; max-width: 80%; }
+.on-touch .controls .offer, .on-touch .with-season.controls .offer { bottom: 210px; }
+.on-touch .with-season .osd { padding-bottom: 16px; }
+.on-touch .with-season.browsing .offer { display: none; }
+.on-touch .season-row { margin-left: -64px; margin-right: -64px; padding-left: 54px; padding-right: 54px; }
+.on-touch .info { left: 64px; right: 64px; top: 110px; width: auto; max-width: 900px; max-height: calc(100% - 140px); overflow-y: auto; z-index: 1; }
+.on-touch .up-next { left: 64px; right: 64px; bottom: 48px; }
+.on-touch .game canvas { left: 50%; top: 50%; max-width: 100%; max-height: 100%; transform: translate(-50%, -50%); }
+.on-touch .game-line { left: 110px; right: 40px; top: 26px; font-size: 30px; }
+.on-touch .game-text { top: 20%; font-size: 30px; }
+.on-touch .game-text h1 { font-size: 64px; }
+.round {
+  width: 92px; height: 92px; border-radius: 50%; color: #fff; text-align: center; font-size: 30px; line-height: 92px;
+  background: rgba(10, 12, 20, 0.6); transition: transform 0.12s;
+}
+.round:active { transform: scale(0.9); }
+.round .icon { width: 44px; height: 44px; margin-top: -4px; }
+.rounds { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }
+.controls .rounds { opacity: 1; visibility: visible; transition: opacity 0.25s, visibility 0s; }
+.browsing .rounds-middle { visibility: hidden; }
+.round-back { position: absolute; left: 32px; top: 24px; width: 76px; height: 76px; line-height: 76px; }
+.rounds-middle { position: absolute; left: 0; right: 0; top: calc(44% - 62px); height: 124px; display: flex; align-items: center; justify-content: center; }
+.round-play { width: 124px; height: 124px; line-height: 124px; margin: 0 70px; }
+.round-play .icon { width: 64px; height: 64px; }
+
+/* A phone held upright. */
+@media (max-width: 1100px) {
+  .on-touch .titled { display: flex; flex-direction: column; align-items: flex-start; }
+  .on-touch .titled > * { flex: none; max-width: 100%; }
+  .on-touch .titled > .where { order: 1; float: none; width: 100%; margin-bottom: 30px; }
+  .on-touch .titled > .more { order: 2; }
+  .on-touch .titled > .row { order: 3; align-self: stretch; max-width: none; }
+  .on-touch .about-halves { display: block; }
+  .on-touch .about-half { padding-right: 0; margin-bottom: 30px; }
+  .on-touch .about-top { flex-wrap: wrap; }
+  .on-touch .about-name { min-width: 300px; margin-bottom: 20px; }
+  .on-touch .about-top .button { margin: 0 16px 0 0; }
+  .on-touch .facts { flex-wrap: wrap; }
+  .on-touch .fact { flex: 1 1 40%; margin-bottom: 20px; }
+}
+@media (max-width: 760px) {
+  .on-touch .track .card { width: 190px; }
+  .on-touch .track .art { width: 190px; height: 285px; }
+  .on-touch .track .show-all .art-title { top: 120px; }
+  .on-touch .thumb { width: 200px; height: 113px; margin-right: 18px; }
+  .on-touch .osd-ends { position: static; margin-top: 12px; }
+  .on-touch .controls .subtitle { bottom: 440px; }
+  .on-touch .controls .offer, .on-touch .with-season.controls .offer { bottom: 400px; }
+  .on-touch .osd-buttons .button { margin-bottom: 10px; }
+  .on-touch .round-play { margin: 0 44px; }
+}
+
 /* For those who have asked their computer for less movement. */
 @media (prefers-reduced-motion: reduce) {
   *, *:before { animation: none !important; transition: none !important; }

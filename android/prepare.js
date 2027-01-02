@@ -1,4 +1,4 @@
-// Puts the app in the assets of the one for Google TV. Run it before Gradle:  node android/prepare.js
+// Puts the app in the assets of the one for Android. Run it before Gradle:  node android/prepare.js
 'use strict';
 const fs = require('fs');
 const path = require('path');

@@ -3,7 +3,7 @@
  * points at gets the focus, a click is OK and the right button is Back. What a remote control has no need of is
  * drawn on top of the page while the mouse is used: Back, full screen, and arrows for rows that go on to the side.
  *
- * A page can have onPointer(x, y) for when the mouse moves, onClick(node), which gives true when it has dealt with
+ * A page can have onPointer(x, y) for when the mouse moves, onClick(node, x), which gives true when it has dealt with
  * the click, and onWheel(up). Something in focus can have onPoint(share) for where along it the click was.
  */
 'use strict';
@@ -87,23 +87,26 @@ S.pointer = (function () {
     update();
   }
 
-  function clicked(event) {
-    var node = event.target;
+  /* What a click or a tap on something does. */
+  function press(node, x) {
     var screen = S.app.top();
+    screen.touched = true;
     // A text field that is written in already keeps its place in the text. Another one gets the focus from the browser first.
     if (editing() && document.activeElement === node && S.nav.current() === closest(node, '.focusable')) return;
-    wake();
-    screen.touched = true;
     var menu = screen.el.querySelector('.menu:not(.hidden)');
     if (menu && !menu.contains(node)) return S.app.press(K.BACK);
-    if (screen.onClick && screen.onClick(node)) return;
+    if (screen.onClick && screen.onClick(node, x)) return;
     var found = closest(node, '.focusable');
     if (!found || !screen.el.contains(found)) return;
     S.nav.focus(found, true);
     if (found.onPoint) {
       var box = found.getBoundingClientRect();
-      found.onPoint(Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)));
+      found.onPoint(Math.max(0, Math.min(1, (x - box.left) / box.width)));
     } else S.app.press(K.ENTER);
+  }
+  function clicked(event) {
+    wake();
+    press(event.target, event.clientX);
     update();
   }
 
@@ -162,6 +165,7 @@ S.pointer = (function () {
   }
 
   return {
+    press: press,
     /* Called once at start-up, and only where there can be a mouse. */
     start: function () {
       document.body.appendChild(S.el('div', { id: 'pointer' }));

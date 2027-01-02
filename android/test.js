@@ -1,45 +1,20 @@
-// Runs the app for Google TV against the simulated servers, in an emulator that is started and has the app installed.
+// Runs the app for Android as on Google TV, against the simulated servers, in an emulator that is started and has the app installed.
 // The keys are pressed as on a remote control.  node android/test.js
 'use strict';
 const assert = require('assert');
-const fs = require('fs');
-const path = require('path');
-const { _android } = require('../node_modules/playwright');
 const mock = require('../test/mock');
 
-const APP = 'io.github.fqfkrazz.soffan';
-const SHOTS = path.join(__dirname, 'shots');
-const COMPUTER = '10.0.2.2'; // what the emulator calls the computer it runs on
 const KEY = { UP: 19, DOWN: 20, LEFT: 21, RIGHT: 22, OK: 23, BACK: 4, PLAY_PAUSE: 85, FORWARD: 90 };
 
 let last = null;
 
 (async () => {
-  fs.mkdirSync(SHOTS, { recursive: true });
   const step = (s) => console.log('ok  ' + s);
-  const errors = [];
-  const [device] = await _android.devices();
-  assert(device, 'no emulator');
-  device.setDefaultTimeout(30000);
-  const shell = async (command) => (await device.shell(command)).toString().trim();
-  await shell('settings put secure show_ime_with_hard_keyboard 1');
-
+  const emulator = await require('./emulator')();
+  const { COMPUTER, shell, errors, wait, until, press, shot, keyboardIsUp, becomes, colours } = emulator;
   let page = null;
-  const start = async () => {
-    await shell(`am start -W -n ${APP}/.MainActivity`);
-    page = await (await device.webView({ pkg: APP })).page();
-    page.setDefaultTimeout(20000);
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|blocked by CORS/.test(m.text())) errors.push('console: ' + m.text()); });
-    await page.waitForFunction(() => window.S && S.app && S.app.press && !document.getElementById('splash'));
-  };
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const until = (test, arg) => page.waitForFunction(test, arg, { timeout: 20000 });
-  const press = async (...keys) => { for (const key of keys) { await shell('input keyevent ' + key); await wait(150); } };
-  const shot = (name) => device.screenshot({ path: path.join(SHOTS, name + '.png') });
+  const start = async () => { await emulator.start(true); page = emulator.page; };
   const focused = () => page.evaluate(() => S.nav.current() && S.nav.current().textContent);
-  const keyboardIsUp = async () => /mInputShown=true/.test(await shell('dumpsys input_method'));
-  const becomes = async (test, wanted) => { for (let i = 0; i < 40 && (await test()) !== wanted; i++) await wait(250); return (await test()) === wanted; };
   /* Goes to what has the text, with the arrows alone. */
   const go = async (text, key, most = 15) => {
     for (let i = 0; i < most; i++) {
@@ -58,7 +33,7 @@ let last = null;
 
   // The page is shut in.
   assert.deepStrictEqual(await page.evaluate(() => [S.host.kind, location.href, Object.keys(window.SoffanHost).sort().join()]),
-    ['android', 'http://soffan.localhost/index.html', 'address,device,kind,leave,probe,seerr,trailerUrl,video']);
+    ['android', 'http://soffan.localhost/index.html', 'address,device,kind,leave,probe,seerr,touch,trailerUrl,video']);
   for (const bad of ['/service/bridge.js', '/config.xml', '/host.js', '/app/index.html', '/%2e%2e/host.js', '/js/..%2f..%2fhost.js', '/trailer.html']) {
     assert.strictEqual(await page.evaluate((u) => fetch(u).then((r) => r.status), bad), 404, bad);
   }
@@ -129,9 +104,7 @@ let last = null;
   assert.strictEqual(await page.evaluate(() => S.seerr.session().inner && !!S.seerr.session().token), true);
   const stored = await page.evaluate(() => JSON.stringify(localStorage));
   assert(!stored.includes('hemligt'), stored);
-  await wait(6000); // a WebView saves what it has been given within five seconds
-  await shell('am force-stop ' + APP);
-  await wait(2000); // until it is seen that the old page is gone
+  await emulator.stop();
   await start();
   await until(() => document.querySelectorAll('.row:not(.hidden) .card').length > 12);
   assert.strictEqual(await page.evaluate(() => S.seerr.session().inner), true);
@@ -156,27 +129,6 @@ let last = null;
   console.log('    limits ' + JSON.stringify(profile.CodecProfiles.map((c) => c.Codec + ' ' + c.Conditions.map((x) => x.Property + ' ' + x.Value).join())));
   assert(/h264/.test(profile.DirectPlayProfiles[0].VideoCodec) && /aac/.test(profile.DirectPlayProfiles[0].AudioCodec));
   await shot('5-playing');
-  /* How many different strong colours there are on the screen itself, where the film is behind the page. */
-  const colours = async () => {
-    const png = (await device.screenshot()).toString('base64');
-    return page.evaluate((data) => new Promise((resolve) => {
-      const image = new Image();
-      image.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 64; canvas.height = 36;
-        const context = canvas.getContext('2d');
-        context.drawImage(image, 0, 0, 64, 36);
-        const dots = context.getImageData(0, 0, 64, 12).data;
-        const kinds = new Set();
-        for (let i = 0; i < dots.length; i += 4) {
-          const c = [dots[i], dots[i + 1], dots[i + 2]];
-          if (Math.max(...c) - Math.min(...c) > 150) kinds.add(c.map((v) => (v > 127 ? 1 : 0)).join(''));
-        }
-        resolve(kinds.size);
-      };
-      image.src = 'data:image/png;base64,' + data;
-    }), png);
-  };
   assert(await colours() >= 4, 'the picture shows: ' + await colours());
   const position = async () => {
     await press(KEY.UP); // shows the controls
@@ -229,8 +181,7 @@ let last = null;
   // Back on the first page closes the app.
   while (await page.evaluate(() => S.app.depth()) > 1) await press(KEY.BACK);
   await shell('input keyevent ' + KEY.BACK);
-  const inFront = async () => (await shell('dumpsys activity activities')).split('\n').some((l) => /topResumedActivity|mResumedActivity/.test(l) && l.includes(APP));
-  assert(await becomes(inFront, false), 'Back closes the app');
+  assert(await becomes(emulator.inFront, false), 'Back closes the app');
   step('Back on the first page closes the app');
 
   assert.deepStrictEqual(errors, []);

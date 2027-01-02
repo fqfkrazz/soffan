@@ -71,7 +71,7 @@ S.order = (function () {
       });
     }
 
-    [S.el('h1', { text: title }), S.el('p', { text: S.t('settings.arrangeHow') }), list,
+    [S.el('h1', { text: title }), S.el('p', { text: S.t(S.host.touch ? 'settings.arrangeTouch' : 'settings.arrangeHow') }), list,
       S.ui.button(S.t('filter.reset'), function () {
         S.storage.remove('order.' + name);
         changes += 1;

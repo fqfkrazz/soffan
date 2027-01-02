@@ -33,6 +33,7 @@ S.player = (function () {
   var NEXT_MS = 45000; // the next episode is offered this long before the end when the credits are not marked
   var NEXT_SHARE = 0.05; // but never earlier than this share of a short episode
   var SKIP_MARGIN_MS = 3000; // too late to be worth skipping
+  var DOUBLE_MS = 300; // two taps within this are one thing
   var ALONE_MAX = 3; // after this many episodes in a row without a key press the app asks if anyone is there
 
   /* alone is how many episodes in a row that have ended without a key press. */
@@ -64,8 +65,12 @@ S.player = (function () {
     var menu = S.el('div', { class: 'menu scroll-y hidden' });
     var info = S.el('div', { class: 'info hidden' });
     var upNext = S.el('div', { class: 'up-next hidden' });
-    var el = S.el('div', { class: 'screen player' }, [spinner, subtitle, info, osd, offer, menu, upNext]);
-    var screen = { el: el, body: el, picture: null };
+    var rounds = S.host.touch ? S.touch.buttons({ toggle: function () { setPaused(!backend.isPaused()); }, seek: function (ms) {
+      seekBy(ms);
+      showControls();
+    } }) : null;
+    var el = S.el('div', { class: 'screen player' }, [spinner, subtitle, info, rounds && rounds.el, osd, offer, menu, upNext]);
+    var screen = { el: el, body: el, picture: null, covers: true };
 
     var events = {
       buffering: function (on) { spinner.classList.toggle('hidden', !on); },
@@ -265,6 +270,7 @@ S.player = (function () {
         setText(left, total ? '−' + S.formatTime(total - at) : '');
         setText(ends, total && !paused ? S.t('details.endsAt', { time: S.formatClock(new Date(Date.now() + total - at)) }) : '');
         setText(playButton, paused ? '▶ ' + S.t('details.play') : S.t('player.pause'));
+        if (rounds) rounds.setPaused(paused);
         if (season) season.progress(total ? at / total * 100 : 0);
       }
       // So that the controls come back as they are, and not with the episodes up.
@@ -305,8 +311,15 @@ S.player = (function () {
         el.classList.add('with-season');
         osd.getBoundingClientRect();
         osd.style.transition = '';
+        if (S.host.touch) buttons.insertBefore(S.ui.button(S.t('player.episodes'), browse), ends);
         if (isOpen(osd)) row.place();
       }).catch(function () { /* the controls work without it */ });
+    }
+
+    function browse() {
+      season.place();
+      season.focus();
+      showControls();
     }
 
     function pickEpisode(episode) {
@@ -486,12 +499,12 @@ S.player = (function () {
         upNext.classList.remove('hidden');
         var aloneNow = touched ? 0 : (alone || 0) + 1;
         if (aloneNow >= ALONE_MAX) {
-          upNext.textContent = S.t('player.stillThere', { title: episode.Name }) + '  (' + S.t('player.stillThereKeys') + ')';
+          upNext.textContent = S.t('player.stillThere', { title: episode.Name }) + '  (' + S.t(S.host.touch ? 'player.stillThereTouch' : 'player.stillThereKeys') + ')';
           return;
         }
         var seconds = 10;
         var render = function () {
-          upNext.textContent = S.t('player.nextIn', { seconds: seconds, title: episode.Name }) + '  (' + S.t('player.nextInKeys') + ')';
+          upNext.textContent = S.t('player.nextIn', { seconds: seconds, title: episode.Name }) + '  (' + S.t(S.host.touch ? 'player.nextInTouch' : 'player.nextInKeys') + ')';
         };
         render();
         countdown = setInterval(function () {
@@ -548,21 +561,48 @@ S.player = (function () {
       if (screen.alive) showControls(); // another episode may have been chosen
     };
 
-    // The mouse, see pointer.js.
-    bar.onPoint = function (share) {
-      if (started) seekTo(duration() * share, 0);
+    // The mouse and the finger, see pointer.js and touch.js.
+    bar.onPoint = function (share, moving) {
+      if (started) seekTo(duration() * share, moving ? 1000 : 0);
+      touched = true;
       showControls();
     };
+    screen.onSwipe = function (up) {
+      if (next || isOpen(menu) || !isOpen(osd) || !season || up === browsing()) return;
+      if (up) browse();
+      else S.nav.focus(bar);
+      showControls();
+    };
+
+    /* A tap on the picture shows the controls or takes them away. Two taps on one side of it go back or forward. */
+    var tappedAt = 0;
+    function tapped(x) {
+      var side = x < window.innerWidth / 3 ? -1 : x > window.innerWidth * 2 / 3 ? 1 : 0;
+      var twice = Date.now() - tappedAt < DOUBLE_MS;
+      tappedAt = Date.now();
+      if (side && (twice || target !== null)) seekBy(side < 0 ? -10000 : 30000);
+      else if (isOpen(osd)) {
+        S.nav.focus(bar);
+        controlsUntil = 0;
+        return update();
+      }
+      showControls();
+    }
     screen.onPointer = function () { if (!next) showControls(); };
     screen.onWheel = changeVolume;
-    screen.onClick = function (node) {
+    screen.onClick = function (node, x) {
       touched = true;
       if (next) {
         if (upNext.contains(node)) playNext();
         return true;
       }
+      if (S.host.touch && season && season.el.contains(node) && !browsing()) { // only the top of the pictures shows
+        browse();
+        return true;
+      }
       if (node.closest('.focusable, .info, .menu')) return false;
-      setPaused(!isPaused());
+      if (S.host.touch) tapped(x);
+      else setPaused(!isPaused());
       return true;
     };
 

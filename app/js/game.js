@@ -46,7 +46,7 @@ S.game = (function () {
     var best = S.el('div');
     var text = S.el('div', { class: 'game-text' });
     var body = S.el('div', {}, [canvas, S.el('div', { class: 'game-line' }, [score, lives, best]), text]);
-    var page = { el: S.el('div', { class: 'screen game' }, [body]), body: body };
+    var page = { el: S.el('div', { class: 'screen game' }, [body]), body: body, covers: true };
     var sofa = S.el('img', { src: 'css/soffa.svg' });
     var state = page.state = { x: WIDTH / 2, target: WIDTH / 2, things: [], score: 0, lives: 0 };
     var until = 0; // time to the next piece, in ms
@@ -78,7 +78,7 @@ S.game = (function () {
     function end() {
       var isBest = state.score > record();
       if (isBest) S.storage.set('popcorn', state.score);
-      say(S.t(isBest ? 'game.newBest' : 'game.over'), [S.t('game.score', { points: state.score }), S.t('game.again')]);
+      say(S.t(isBest ? 'game.newBest' : 'game.over'), [S.t('game.score', { points: state.score }), S.t(S.host.touch ? 'game.againTouch' : 'game.again')]);
       S.sound.blip(160, 0.6);
     }
     function hurt() {
@@ -147,6 +147,10 @@ S.game = (function () {
 
     function steer(x) { state.target = Math.max(SOFA.width / 2, Math.min(WIDTH - SOFA.width / 2, x)); }
     page.onPointer = steer;
+    page.onFinger = function (x) {
+      var box = canvas.getBoundingClientRect();
+      steer((x - box.left) / box.width * WIDTH);
+    };
     page.onClick = function () {
       if (!state.lives) begin();
       return true;
@@ -161,7 +165,7 @@ S.game = (function () {
 
     S.app.push(page);
     write();
-    say(S.t('game.title'), [S.t('game.how'), S.t('game.burnt'), S.t('game.start')]);
+    say(S.t('game.title'), [S.t(S.host.touch ? 'game.howTouch' : 'game.how'), S.t('game.burnt'), S.t(S.host.touch ? 'game.startTouch' : 'game.start')]);
     window.requestAnimationFrame(frame);
   }
 

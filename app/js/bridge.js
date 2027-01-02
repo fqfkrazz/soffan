@@ -1,7 +1,7 @@
 /*
  * The bridge to Seerr inside the app (service/bridge.js), for those without one on a server. It runs in
  * the TV's background service, which comes and goes, so every call makes sure that it is there. On a computer
- * it runs in the program around the app (desktop/services.js). The app for Google TV makes the calls itself.
+ * it runs in the program around the app (desktop/services.js). The app for Android makes the calls itself.
  * Only this app can use it: it is open to this device only, and every call needs a key made for this run.
  */
 'use strict';

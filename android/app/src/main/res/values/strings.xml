@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="old_webview">Soffan needs a newer Android System WebView. Update it in the app store on the TV.</string>
+    <string name="old_webview">Soffan needs a newer Android System WebView. Update it in the app store.</string>
 </resources>

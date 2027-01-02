@@ -1,9 +1,17 @@
 package io.github.fqfkrazz.soffan;
 
 import android.app.Activity;
+import android.app.UiModeManager;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,9 +22,13 @@ import android.view.KeyEvent;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup.LayoutParams;
+import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -38,14 +50,16 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The same app as on a Samsung TV, in a WebView, with a real video player behind it. host.js in the assets is the
- * other end of everything here, and app/js/host.js tells what it is for.
+ * The same app as on a Samsung TV, in a WebView, with a real video player behind it. For Google TV, phones and
+ * tablets. host.js in the assets is the other end of everything here, and app/js/host.js tells what it is for.
  *
  * Only the page of the app itself can reach this, not a trailer that is shown inside it: the messages are bound to the
  * address of the app.
  */
 public final class MainActivity extends Activity {
     private static final String TAG = "Soffan";
+    private static final int BACKGROUND = 0xFF10121A; // as in the style sheet
+    private static final int PICTURE = 1;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService workers = Executors.newCachedThreadPool();
@@ -54,13 +68,20 @@ public final class MainActivity extends Activity {
     private FilmPlayer film;
     private JavaScriptReplyProxy page;
     private boolean keyboard; // is on the screen
+    private boolean touch; // a phone or a tablet, and not a TV
+    private boolean covered; // by a film or something else that has the whole screen
+    private ValueCallback<Uri[]> chosen; // waits for the user to choose a picture
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
+        touch = isTouch();
+        if (touch) prepareScreen();
+        else setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         setContentView(root);
+        if (touch) arrangeScreen();
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             TextView text = new TextView(this);
             text.setText(R.string.old_webview);
@@ -75,6 +96,75 @@ public final class MainActivity extends Activity {
         film = new FilmPlayer(this, root, surface, this::tell);
         watchKeyboard();
         openPage();
+    }
+
+    private boolean isDebuggable() {
+        return (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    }
+
+    private boolean isTouch() {
+        // The emulator that the tests use is no TV, so they have to say when it should be one.
+        if (isDebuggable() && getIntent().getBooleanExtra("tv", false)) return false;
+        return getSystemService(UiModeManager.class).getCurrentModeType() != Configuration.UI_MODE_TYPE_TELEVISION
+            && !getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+            && getResources().getConfiguration().touchscreen == Configuration.TOUCHSCREEN_FINGER;
+    }
+
+    /* ---------- the screen of a phone or a tablet ---------- */
+
+    /** The page is between the bars of the system, and above the keyboard. */
+    @SuppressWarnings("deprecation") // the colours are for Android 14 and older
+    private void prepareScreen() {
+        Window window = getWindow();
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        window.setStatusBarColor(BACKGROUND);
+        window.setNavigationBarColor(BACKGROUND);
+        if (Build.VERSION.SDK_INT >= 28) {
+            window.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        if (Build.VERSION.SDK_INT < 30) return; // does it by itself
+        window.setDecorFitsSystemWindows(false);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int kinds = WindowInsets.Type.ime();
+            if (!covered) kinds |= WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
+            Insets room = insets.getInsets(kinds);
+            view.setPadding(room.left, room.top, room.right, room.bottom);
+            return WindowInsets.CONSUMED;
+        });
+    }
+
+    /** A film has the whole screen, and on a phone it is always sideways. */
+    @SuppressWarnings("deprecation") // the last part is for Android 10 and older
+    private void arrangeScreen() {
+        boolean phone = getResources().getConfiguration().smallestScreenWidthDp < 600;
+        setRequestedOrientation(covered && phone ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
+        root.setBackgroundColor(covered ? Color.BLACK : BACKGROUND);
+        View outermost = getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = outermost.getWindowInsetsController();
+            if (bars == null) return;
+            bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            if (covered) bars.hide(WindowInsets.Type.systemBars());
+            else bars.show(WindowInsets.Type.systemBars());
+            root.requestApplyInsets();
+        } else {
+            outermost.setSystemUiVisibility(!covered ? View.SYSTEM_UI_FLAG_VISIBLE : View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    /** What was chosen in the system's own list of pictures. The app sees that one and no other. */
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICTURE || chosen == null) return;
+        Uri[] found = WebChromeClient.FileChooserParams.parseResult(result, data);
+        // Another app answers, and it must not be able to point at the files of this one.
+        boolean fine = found != null && found.length == 1 && "content".equals(found[0].getScheme());
+        chosen.onReceiveValue(fine ? found : null);
+        chosen = null;
     }
 
     /** The page has to know when the keyboard is closed, or a field would go on waiting for what is written. */
@@ -94,7 +184,7 @@ public final class MainActivity extends Activity {
     }
 
     private void openPage() {
-        WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
+        WebView.setWebContentsDebuggingEnabled(isDebuggable());
         web = new WebView(this);
         web.setBackgroundColor(Color.TRANSPARENT); // the film is behind
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -130,6 +220,8 @@ public final class MainActivity extends Activity {
                 // Short of memory, most likely. It starts over instead of taking everything down.
                 film.stop();
                 page = null;
+                covered = false;
+                if (touch) arrangeScreen();
                 root.removeView(web);
                 web.destroy();
                 openPage();
@@ -140,6 +232,20 @@ public final class MainActivity extends Activity {
             @Override
             public Bitmap getDefaultVideoPoster() {
                 return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); // instead of a grey play button
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> done, FileChooserParams params) {
+                if (!touch) return false;
+                if (chosen != null) chosen.onReceiveValue(null);
+                chosen = done;
+                try {
+                    startActivityForResult(params.createIntent(), PICTURE);
+                } catch (ActivityNotFoundException e) {
+                    chosen = null;
+                    return false;
+                }
+                return true;
             }
         });
         WebViewCompat.addWebMessageListener(web, "SoffanPort", Collections.singleton(Pages.ORIGIN),
@@ -160,7 +266,7 @@ public final class MainActivity extends Activity {
     /** What host.js has to know from the start. Called on a thread of the WebView. */
     private JSONObject start() {
         try {
-            return new JSONObject().put("address", Net.homeAddress()).put("can", Codecs.describe(this));
+            return new JSONObject().put("address", Net.homeAddress()).put("can", Codecs.describe(this)).put("touch", touch);
         } catch (JSONException e) {
             return new JSONObject();
         }
@@ -184,6 +290,10 @@ public final class MainActivity extends Activity {
             case "keyboard":
                 // The WebView needs a moment to notice that there is a field to write in.
                 web.postDelayed(() -> getSystemService(InputMethodManager.class).showSoftInput(web, 0), 200);
+                break;
+            case "cover":
+                covered = message.getBoolean("on");
+                if (touch) arrangeScreen();
                 break;
             case "leave":
                 finish();

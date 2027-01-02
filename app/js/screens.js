@@ -421,6 +421,12 @@ S.screens = (function () {
         S.app.fail(error);
       });
     }
+    // A finger moves the page without moving the focus.
+    if (S.host.touch) {
+      screen.body.addEventListener('scroll', function () {
+        if (screen.body.scrollHeight - screen.body.scrollTop < 3 * screen.body.clientHeight) more();
+      });
+    }
     screen.reload = function () {
       round += 1;
       loading = false;

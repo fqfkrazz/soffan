@@ -123,7 +123,7 @@ function trailerPlayer() {
   });
 }
 
-/* Gives { html, policy }. The app for Google TV has the same page, see android/prepare.js. */
+/* Gives { html, policy }. The app for Android has the same page, see android/prepare.js. */
 function trailer(id, nonce) {
   var policy = "default-src 'none'; script-src 'nonce-" + nonce + "' https://www.youtube.com; " +
     "style-src 'nonce-" + nonce + "'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'";

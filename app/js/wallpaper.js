@@ -48,7 +48,6 @@ S.wallpaper = (function () {
   function screen() {
     var page = ui.screen('wallpaper');
     var place = el('div');
-    var computer = S.host.kind === 'desktop';
     var transfer = null; // while the phone can send a picture
 
     function stopTransfer() {
@@ -62,8 +61,8 @@ S.wallpaper = (function () {
       if (S.background.hasPicture()) {
         add(el('p', { text: S.t('background.howToShow') }));
         add(choices(S.background.fits(), S.background.fit, S.background.setFit));
-      } else add(el('p', { text: computer ? S.t('background.fromFile') : S.t('background.fromPhone') }));
-      var get = add(ui.button(S.t(S.background.hasPicture() ? 'background.replace' : computer ? 'background.chooseFile' : 'background.get'), computer ? choose : receive, 'tab primary'));
+      } else add(el('p', { text: S.t(S.host.touch ? 'background.fromHere' : S.host.files ? 'background.fromFile' : 'background.fromPhone') }));
+      var get = add(ui.button(S.t(S.background.hasPicture() ? 'background.replace' : S.host.files ? 'background.chooseFile' : 'background.get'), S.host.files ? choose : receive, 'tab primary'));
       if (S.background.hasPicture()) {
         add(ui.button(S.t('background.remove'), function () {
           S.background.forget();

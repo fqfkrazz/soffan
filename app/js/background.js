@@ -218,13 +218,13 @@ S.background = (function () {
     chosen: chosen,
     choose: choose,
     options: function () {
-      // The app for Google TV has no way to get a picture yet.
+      // On Google TV there is no way to get a picture yet.
       return [
         { id: 'library', label: S.t('settings.backgroundLibrary') },
         { id: 'colors', label: S.t('settings.backgroundColors') },
         { id: 'own', label: S.t('settings.backgroundOwn') },
         { id: 'plain', label: S.t('settings.backgroundPlain') }
-      ].filter(function (o) { return o.id !== 'own' || S.host.kind !== 'android'; });
+      ].filter(function (o) { return o.id !== 'own' || S.host.kind !== 'android' || S.host.files; });
     },
 
     colors: COLORS,

@@ -1,5 +1,5 @@
 /*
- * The page's end of what the app for Google TV does, see MainActivity.java. app/js/host.js tells what each part is for.
+ * The page's end of what the app for Android does, see MainActivity.java. app/js/host.js tells what each part is for.
  * It gets in where a Samsung TV has its own script, so it runs before everything else.
  */
 'use strict';
@@ -36,18 +36,19 @@
     } else if (message.event === 'address') address = message.address;
   };
 
-  /* The keyboard covers the lower half, so the page moves up to keep what is written in sight. */
+  /* On a TV the keyboard covers the lower half, so the page moves up to keep what is written in sight. */
   document.addEventListener('focusin', (event) => {
     if (event.target.tagName !== 'INPUT') return;
     const box = event.target.getBoundingClientRect();
-    document.body.style.top = Math.min(0, 400 - box.bottom) + 'px';
+    if (!start.touch) document.body.style.top = Math.min(0, 400 - box.bottom) + 'px';
     send({ do: 'keyboard' });
   });
   document.addEventListener('focusout', () => { document.body.style.top = '0px'; });
 
   window.SoffanHost = {
     kind: 'android',
-    device: 'Google TV',
+    touch: start.touch === true,
+    device: start.touch ? 'Android' : 'Google TV',
     address: () => address,
     seerr: (seerr, method, path, token, body) => ask({ do: 'seerr', seerr, method, path, token, body }),
     probe: (at, path, ms) => ask({ do: 'probe', address: at, path, ms }),
@@ -64,5 +65,6 @@
       stop: () => send({ do: 'stop' })
     }
   };
+  if (start.touch) window.SoffanHost.cover = (on) => send({ do: 'cover', on });
   send({ do: 'hello' }); // so that the other end knows where to send the keys
 })();

@@ -17,10 +17,10 @@ S.trailer = (function () {
     var spinner = S.ui.sofa('spinner', S.t('trailer.loading'));
     var osd = S.el('div', { class: 'osd' }, [
       S.el('div', { class: 'osd-title', text: S.t('trailer.title', { title: title }) }),
-      S.el('div', { class: 'osd-hint', text: S.t('trailer.keys') })
+      S.el('div', { class: 'osd-hint', text: S.t(S.host.touch ? 'trailer.touch' : 'trailer.keys') })
     ]);
-    var el = S.el('div', { class: 'screen trailer' }, [spinner, osd]);
-    var screen = { el: el, body: el, picture: null };
+    var el = S.el('div', { class: 'screen trailer' }, [spinner, osd, S.host.touch && S.touch.buttons({}).el]);
+    var screen = { el: el, body: el, picture: null, covers: true };
 
     function close(message) {
       if (!screen.alive) return;
@@ -59,8 +59,12 @@ S.trailer = (function () {
 
     function showOsd() {
       osd.classList.remove('hidden');
+      el.classList.add('controls');
       clearTimeout(osdTimer);
-      osdTimer = setTimeout(function () { osd.classList.add('hidden'); }, 5000);
+      osdTimer = setTimeout(function () {
+        osd.classList.add('hidden');
+        el.classList.remove('controls');
+      }, 5000);
     }
 
     function receive(event) {

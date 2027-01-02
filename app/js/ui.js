@@ -35,6 +35,7 @@ S.app = (function () {
   function setScene() {
     var screen = stack.filter(function (s) { return !s.overlay; }).pop();
     if (screen && screen.picture !== null) S.background.title(screen.picture || '');
+    S.host.cover(!!screen && screen.covers === true);
   }
 
   function destroy(screen) {
@@ -170,6 +171,7 @@ S.ui = {
       if (on) current = button;
     });
     S.nav.focus(current || menu.querySelector('.option'));
+    S.nav.reveal(S.nav.current());
   },
 
   /* Lets the user pick one option in a side menu on top of the screen. */
