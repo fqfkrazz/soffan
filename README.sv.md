@@ -1,12 +1,12 @@
 # Soffan
 
-Jellyfin (titta) och Seerr (önska) i samma app, för Samsung-TV, Google TV, Windows och Linux.
+Jellyfin (titta) och Seerr (önska) i samma app, för Samsung-TV, Google TV, telefoner och plattor med Android, Windows, Mac och Linux.
 
 [In English](README.md), med mer om bryggan på en server och om att bygga och testa · [Hjälp till att översätta](TRANSLATING.md)
 
 **Status:** ett hobbyprojekt, gjort för och provat på en Samsung S95B (2022, Tizen 6.5). Andra modeller är inte
-provade, så berätta gärna hur det går. Versionerna för Google TV, Windows och Linux är nya och minst provade. Soffan har ingen
-koppling till Jellyfin, Seerr, TMDB, Samsung eller Google.
+provade, så berätta gärna hur det går. Allt utom appen för Samsung-TV är nytt. Programmet för Mac är bara provat av maskiner, för
+ingen här har en Mac. Soffan har ingen koppling till Jellyfin, Seerr, TMDB, Samsung, Google eller Apple.
 
 ![Startsidan, med det du har börjat se och önskemålen som har kommit](docs/home.png)
 
@@ -25,7 +25,7 @@ koppling till Jellyfin, Seerr, TMDB, Samsung eller Google.
 - Säsongens andra avsnitt under tidslinjen, ljudspår, undertexter och teknisk information
 - Trailers från YouTube
 - Det du har börjat se vid appens ikon på TV:ns hemskärm, med avsnitt och tid kvar, på TV-apparater som tillåter det
-- Egen bakgrund: bilder från biblioteket, färger som tonas, en bild som du skickar från mobilen, eller ingen
+- Egen bakgrund: bilder från biblioteket, färger som tonas, en egen bild, eller ingen
 - Egen ordning på startsidans rader och på menyns knappar
 - Flera språk. Appen följer TV:n, eller så väljer du själv under Inställningar
 - Och något som gömmer sig i soffan
@@ -40,7 +40,9 @@ Inget behöver installeras på din server.
   - En Samsung-TV från 2018 eller senare, en dator med [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) på samma
     nätverk, och ett Samsung-konto för certifikatet som TV:n kräver
   - En TV eller box med Google TV eller Android TV 8 eller senare
+  - En telefon eller platta med Android 8 eller senare
   - En dator med Windows 10 eller 11, eller Linux, med 64-bitars processor från Intel eller AMD
+  - En Mac med macOS 13 eller senare
 
 ## Installera på en Samsung-TV
 
@@ -51,9 +53,16 @@ Inget behöver installeras på din server.
 3. Spara en kopia av certifikatet som Apps2Samsung gör. Nya versioner måste signeras med samma, annars får du
    avinstallera appen först.
 
-## Installera på Google TV
+## Installera på Google TV, telefon eller platta
 
-1. Hämta `Soffan-…-GoogleTV.apk` från den senaste versionen.
+Det är samma fil överallt: `Soffan-…-Android.apk` från den senaste versionen.
+
+**På en telefon eller platta** öppnar du filen och låter appen du öppnade den med installera andra. Stäng av det igen efteråt.
+Någon gång under 2027 börjar Android fråga om mer innan det installerar appar som inte kommer från Google Play.
+
+**På Google TV:**
+
+1. Hämta filen.
 2. För över filen till TV:n, till exempel med ett USB-minne eller en app som skickar filer, och öppna den där. TV:n frågar om
    den appen får installera andra. Stäng av det igen efteråt.
 3. Sedan finns Soffan bland dina appar.
@@ -66,6 +75,11 @@ Inget behöver installeras på din server.
 - **Ubuntu och Debian:** hämta `Soffan-…-Linux.deb` och installera med `sudo apt install ./Soffan-…-Linux.deb`.
 - **Annan Linux:** hämta `Soffan-…-Linux.AppImage`, tillåt att filen körs som program och öppna den. Den startar inte där
   systemet nekar den en skyddad miljö (sandbox), som i Ubuntu.
+
+- **Mac:** hämta `Soffan-…-Mac.dmg`, öppna den och dra Soffan till **Program**. Den fungerar både på Mac med Apples egna
+  processorer och med Intel. Apple har inte granskat programmet, för det kostar pengar varje år, så macOS nekar det första
+  gången. Öppna då **Systeminställningar**, **Integritet och säkerhet**, och välj **Öppna ändå** längst ned. Gör det bara med en
+  fil härifrån. Låt den hitta enheter på nätverket, annars når den inte dina servrar.
 
 Musen fungerar som du väntar dig: klicka för att välja, högerknappen går tillbaka och dubbelklick ger helskärm. Pilarna, Enter
 och Esc fungerar som på en fjärrkontroll, och mellanslag pausar.
@@ -85,6 +99,9 @@ Finns servrarna på ett annat nät eller bakom ett domännamn skriver du adresse
 - **▼** visar knapparna under tidslinjen, och en gång till säsongens avsnitt.
 - **Tillbaka** stänger det som ligger ovanpå bilden, och sedan filmen.
 - När en knapp som **Hoppa över introt** visas trycker **OK** på den, och **Tillbaka** tar bort den.
+
+På en telefon eller platta visar ett tryck på bilden knapparna, och ett till tar bort dem. Två snabba tryck till höger går 30
+sekunder framåt, och till vänster 10 bakåt. Dra i tidslinjen för att gå vart du vill, och svep uppåt för de andra avsnitten.
 
 Knapparna för att hoppa över behöver veta var delarna är. Det kommer från kapitel i filen som heter till exempel Intro,
 Recap eller Credits, eller från tillägget [Intro Skipper](https://github.com/intro-skipper/intro-skipper) i Jellyfin.

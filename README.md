@@ -1,12 +1,12 @@
 # Soffan
 
-Jellyfin (watch) and Seerr (request) in one app, for Samsung TVs, Google TV, Windows and Linux. *Soffan* is Swedish for *the sofa*.
+Jellyfin (watch) and Seerr (request) in one app, for Samsung TVs, Google TV, Android phones and tablets, Windows, Mac and Linux. *Soffan* is Swedish for *the sofa*.
 
 [På svenska](README.sv.md) · [Help translate](TRANSLATING.md)
 
 **Status:** a hobby project, made for and tried on a Samsung S95B (2022, Tizen 6.5). Other models have not been tried,
-so please tell how it goes. The versions for Google TV, Windows and Linux are new, and the least tried. Soffan has no ties
-to Jellyfin, Seerr, TMDB, Samsung or Google.
+so please tell how it goes. Everything but the one for Samsung TVs is new. The program for the Mac has been tried by machines
+only, as nobody here has a Mac. Soffan has no ties to Jellyfin, Seerr, TMDB, Samsung, Google or Apple.
 
 ![The home screen, with what has been started and the requests that have arrived](docs/home.png)
 
@@ -26,7 +26,7 @@ to Jellyfin, Seerr, TMDB, Samsung or Google.
 - Trailers from YouTube
 - What you have started next to the app's icon on the TV's home screen, with the episode and the time left, on TVs that
   allow it
-- A background of your own choice: pictures from your library, colors that blend, a picture sent from your phone, or none
+- A background of your own choice: pictures from your library, colors that blend, a picture of your own, or none
 - Your own order of the rows on the home page and of the buttons in the menu
 - Several languages. It follows the TV, or you choose in the settings
 - And something that hides in the sofa
@@ -41,7 +41,9 @@ Nothing has to be installed on your server.
   - A Samsung TV from 2018 or later, a computer with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) on the
     same network, and a Samsung account for the certificate that the TV wants
   - A TV or box with Google TV or Android TV 8 or later
+  - A phone or tablet with Android 8 or later
   - A computer with Windows 10 or 11, or Linux, with a 64-bit processor from Intel or AMD
+  - A Mac with macOS 13 or later
 
 ## Install on a Samsung TV
 
@@ -52,9 +54,16 @@ Nothing has to be installed on your server.
 3. Keep a copy of the certificate that Apps2Samsung makes. Updates have to be signed with the same one, otherwise the
    app has to be uninstalled first.
 
-## Install on Google TV
+## Install on Google TV, a phone or a tablet
 
-1. Download `Soffan-…-GoogleTV.apk` from the latest release.
+It is the same file everywhere: `Soffan-…-Android.apk` from the latest release.
+
+**On a phone or tablet** you open the file, and allow the app you opened it with to install others. Turn that off again
+afterwards. From some time in 2027 Android asks for more before it installs apps from outside Google Play.
+
+**On Google TV:**
+
+1. Download the file.
 2. Get it to the TV, for example on a USB stick or with an app that sends files, and open it there. The TV asks whether that
    app may install others. Turn that off again afterwards.
 3. Soffan is then among your apps.
@@ -67,6 +76,11 @@ Nothing has to be installed on your server.
 - **Ubuntu and Debian:** download `Soffan-…-Linux.deb` and install it with `sudo apt install ./Soffan-…-Linux.deb`.
 - **Other Linux:** download `Soffan-…-Linux.AppImage`, allow it to be run as a program, and open it. It does not start where
   the system refuses it a sandbox, as Ubuntu does.
+
+- **Mac:** download `Soffan-…-Mac.dmg`, open it and pull Soffan to **Applications**. It works on Macs with Apple's own
+  processors and with Intel. Apple has not checked the program, which costs money every year, so macOS refuses it the first
+  time. Then open **System Settings**, **Privacy & Security**, and choose **Open Anyway** at the bottom. Only do so with a
+  file from the releases here. Allow it to find devices on the network, or it cannot reach your servers.
 
 The mouse does what you expect: click to choose, the right button goes back, and a double click gives full screen. The
 arrows, Enter and Esc work as on a remote control, and the space bar pauses.
@@ -86,6 +100,9 @@ If the servers are on another network or behind a domain name you enter the addr
 - **▼** shows the buttons below the timeline, and once more the episodes of the season.
 - **Back** closes what is on top of the picture, and then the video.
 - When a button such as **Skip the intro** shows, **OK** presses it and **Back** removes it.
+
+On a phone or tablet a tap on the picture shows the buttons, and another one takes them away. Two quick taps at the right go
+30 seconds forward, and at the left 10 back. Pull the timeline to go anywhere, and swipe up for the other episodes.
 
 The skip buttons need to know where the parts are. That comes from chapters in the file with names such as Intro, Recap
 or Credits, or from the plugin [Intro Skipper](https://github.com/intro-skipper/intro-skipper) in Jellyfin. It is made
@@ -164,6 +181,7 @@ unencrypted, so use the releases on GitHub for everything else.
 - Languages written from right to left work, but the layout is not mirrored.
 - What you have started shows on the home screen of a Samsung TV only, and a picture of your own cannot be the background on
   Google TV yet.
+- On phones and tablets a film stops when you leave the app, and it cannot be sent to a TV from there.
 - On a computer Jellyfin converts the sound when it is Dolby Digital or DTS, and the picture is then sent unchanged.
 
 ## Build and test
@@ -189,15 +207,15 @@ To run the app in a browser, run `npm run texts` first and open `app/index.html`
 | `tools/build.js` | Checks the texts and packages the app |
 | `test/` | Simulated servers and the tests |
 | `bridge/` | For running the bridge on a server |
-| `desktop/` | The program for Windows and Linux, which shows `app/` with Electron |
-| `android/` | The app for Google TV, which shows `app/` with ExoPlayer behind it |
+| `desktop/` | The program for Windows, Mac and Linux, which shows `app/` with Electron |
+| `android/` | The app for Google TV, phones and tablets, which shows `app/` with ExoPlayer behind it |
 
-The program for computers is built with `npm install` and `npm run build` in `desktop/`. The one for Google TV needs
+The program for computers is built with `npm install` and `npm run build` in `desktop/`. The app for Android needs
 `node android/prepare.js`, and then Gradle 9.9 with JDK 17 and the Android SDK: `gradle assembleDebug` in `android/`.
 What differs between them goes through `app/js/host.js`.
 
 To release a version: change it in `app/config.xml`, `app/js/util.js` and `desktop/package.json`, and push a tag such as `v0.10.2`.
-The app for Google TV is built unsigned there. Its key is never on GitHub: the owner signs the file with `apksigner` on a
+The app for Android is built unsigned there. Its key is never on GitHub: the owner signs the file with `apksigner` on a
 computer of their own, and adds it to the release. Android only takes an update that has the same key as before.
 The SHA-256 fingerprint of its certificate, as `apksigner verify --print-certs` shows it, is
 `ab339e6d65a28495fe43dbfd838ab36ca06d55e5c80fc646c4ab255ed6bde787`.

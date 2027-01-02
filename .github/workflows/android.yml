@@ -156,6 +156,6 @@ jobs:
         with:
           name: android-touch
           path: |
-            android/shots/1*.png
-            android/shots/2*.png
+            android/shots/1?-*.png
+            android/shots/2?-*.png
           retention-days: 14

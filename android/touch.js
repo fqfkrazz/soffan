@@ -9,6 +9,18 @@ let last = null;
 
 (async () => {
   const step = (s) => console.log('ok  ' + s);
+  /* One that goes wrong does not keep the others from being tried. */
+  const failed = [];
+  const part = async (name, work) => {
+    try {
+      await work();
+      step(name);
+    } catch (error) {
+      failed.push(name);
+      console.error(error);
+      console.error(await Promise.race([last(failed.length), new Promise((r) => setTimeout(r, 15000))]).catch((e) => String(e)));
+    }
+  };
   const emulator = await require('./emulator')();
   const { COMPUTER, shell, errors, wait, until, press, shot, keyboardIsUp, becomes, colours } = emulator;
   mock.options.episodes = 12;
@@ -68,8 +80,8 @@ let last = null;
     await wait(200);
     await tapAt(...await page.evaluate(find, [selector, text]));
   };
-  last = async () => {
-    await shot('10-failed');
+  last = async (n) => {
+    await shot('19-failed-' + (n || 0));
     return { errors, place, toast: await page.textContent('#toast'), log: mock.log.slice(-6).map((l) => [l.server, l.method, l.path].join(' ')) };
   };
 
@@ -131,114 +143,121 @@ let last = null;
   await settle();
   step('turns with the phone');
 
-  // A film is always sideways, and has the whole screen.
+  // A film is always sideways, and has the whole screen. The buttons go away by themselves, so they are brought back before each tap.
   const playing = () => until(() => document.body.classList.contains('playing') && !!document.querySelector('.player .spinner.hidden'));
   const controls = () => page.evaluate(() => !document.querySelector('.osd').classList.contains('hidden'));
   const time = () => page.evaluate(() => { const r = document.querySelector('.osd-time').textContent.split(':'); return r[0] * 60 + Number(r[1]); });
   const show = async () => { if (!await controls()) await tapAt(place.inner[0] / 2, place.inner[1] * 0.2); assert(await controls(), 'a tap shows the controls'); };
-  await tap('.card', 'Nordljuset');
-  await until(() => !!document.querySelector('.actions .button'));
-  await wait(800);
-  await shot('14-phone-film');
-  await tap('.actions .button');
-  await until(() => innerWidth > innerHeight);
-  await playing();
-  await settle();
-  for (const side of ['left', 'top', 'right', 'bottom']) near(place[side], 0, 'the whole screen: ' + side);
-  await wait(2000);
-  await show();
-  await shot('15-phone-playing');
-  assert(await colours() >= 4, 'the picture shows: ' + await colours());
-  await tap('.round-play');
-  await wait(600);
-  const held = await time();
-  await wait(1800);
-  assert.strictEqual(await time(), held, 'pause');
-  await show();
-  await tap('.round-later');
-  await until((t) => { const r = document.querySelector('.osd-time').textContent.split(':'); return r[0] * 60 + Number(r[1]) >= t; }, held + 25);
-  await show();
-  await tap('.round-play');
-  await wait(2500);
-  assert(await time() > held + 25, 'goes on: ' + held + ' ' + await time());
-  await show();
-  await tap('.round-back');
-  await until(() => !document.body.classList.contains('playing') && innerWidth < innerHeight);
-  await settle();
-  assert(place.top > 20 * density, 'the bars are back: ' + JSON.stringify(place));
-  const stop = mock.log.filter((l) => /Playing\/Stopped/.test(l.path || '')).pop();
-  assert(stop && stop.data.PositionTicks > 0, 'Jellyfin gets to know where it stopped');
-  step('a film sideways on the whole screen, with pause, forward and out of it');
+  await part('a film sideways on the whole screen, with pause, forward and out of it', async () => {
+    await tap('.card', 'Nordljuset');
+    await until(() => !!document.querySelector('.actions .button'));
+    await wait(800);
+    await shot('14-phone-film');
+    await tap('.actions .button');
+    await until(() => innerWidth > innerHeight);
+    await playing();
+    await settle();
+    for (const side of ['left', 'top', 'right', 'bottom']) near(place[side], 0, 'the whole screen: ' + side);
+    await wait(2000);
+    await show();
+    await shot('15-phone-playing');
+    assert(await colours() >= 4, 'the picture shows: ' + await colours());
+    await show();
+    await tap('.round-play');
+    await wait(600);
+    const held = await time();
+    await wait(1800);
+    assert.strictEqual(await time(), held, 'pause');
+    await show();
+    await tap('.round-later');
+    await until((t) => { const r = document.querySelector('.osd-time').textContent.split(':'); return r[0] * 60 + Number(r[1]) >= t; }, held + 25);
+    const after = await time();
+    await show();
+    await tap('.round-play');
+    await wait(2500);
+    assert(await time() > after, 'goes on: ' + after + ' ' + await time());
+    await show();
+    await tap('.round-back');
+    await until(() => !document.body.classList.contains('playing') && innerWidth < innerHeight);
+    await settle();
+    assert(place.top > 20 * density, 'the bars are back: ' + JSON.stringify(place));
+    const stop = mock.log.filter((l) => /Playing\/Stopped/.test(l.path || '')).pop();
+    assert(stop && stop.data.PositionTicks > 0, 'Jellyfin gets to know where it stopped');
+  });
 
   // A picture of one's own, from the system's list.
-  while (await page.evaluate(() => S.app.depth()) > 1) await press(BACK);
-  await page.evaluate(() => { S.app.push(S.wallpaper.screen()); });
-  await tap('.button', await page.evaluate(() => S.t('settings.backgroundOwn')));
-  await tap('.button', await page.evaluate(() => S.t('background.chooseFile')));
-  assert(await becomes(emulator.inFront, false), 'the system shows the pictures');
-  await wait(2500);
-  await shot('16-phone-pictures');
-  await press(BACK);
-  assert(await becomes(emulator.inFront, true), 'and Back leads to the app');
-  await wait(500);
-  assert.strictEqual(await page.evaluate(() => S.background.hasPicture()), false);
-  await tap('.button', await page.evaluate(() => S.t('background.chooseFile')));
-  assert(await becomes(emulator.inFront, false), 'once more');
-  let target = null;
-  for (let i = 0; i < 10 && !target; i++) {
-    const seen = await shell('uiautomator dump /sdcard/page.xml > /dev/null 2>&1; cat /sdcard/page.xml');
-    const node = (seen.match(/<node [^>]*>/g) || []).filter((n) => /(text|content-desc)="[^"]*(soffan-test|Photo taken|Media taken)/i.test(n))[0];
-    const box = node && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node);
-    if (box) target = [(Number(box[1]) + Number(box[3])) / 2, (Number(box[2]) + Number(box[4])) / 2].map(Math.round);
-    else { console.log('    ' + (seen.match(/(text|content-desc)="[^"]+"/g) || []).slice(0, 25).join(' ')); await wait(1000); }
-  }
-  assert(target, 'the picture is in the list');
-  await shell('input tap ' + target.join(' '));
-  await wait(1500);
-  if (!await emulator.inFront()) await shot('17-phone-chosen');
-  assert(await becomes(emulator.inFront, true), 'the app is back');
-  await until(() => S.background.hasPicture());
-  await wait(1200);
-  await shot('18-phone-background');
-  step('a picture from the phone as the background');
+  await part('a picture from the phone as the background', async () => {
+    while (await page.evaluate(() => S.app.depth()) > 1) await press(BACK);
+    await page.evaluate(() => { S.app.push(S.wallpaper.screen()); });
+    await tap('.button', await page.evaluate(() => S.t('settings.backgroundOwn')));
+    await tap('.button', await page.evaluate(() => S.t('background.chooseFile')));
+    assert(await becomes(emulator.inFront, false), 'the system shows the pictures');
+    await wait(2500);
+    await shot('16-phone-pictures');
+    await press(BACK);
+    assert(await becomes(emulator.inFront, true), 'and Back leads to the app');
+    await wait(500);
+    assert.strictEqual(await page.evaluate(() => S.background.hasPicture()), false);
+    await tap('.button', await page.evaluate(() => S.t('background.chooseFile')));
+    assert(await becomes(emulator.inFront, false), 'once more');
+    let target = null;
+    for (let i = 0; i < 10 && !target; i++) {
+      const seen = await shell('uiautomator dump /sdcard/page.xml > /dev/null 2>&1; cat /sdcard/page.xml');
+      const node = (seen.match(/<node [^>]*>/g) || []).filter((n) => /(text|content-desc)="[^"]*(soffan-test|Photo taken|Media taken)/i.test(n))[0];
+      const box = node && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node);
+      if (box) target = [(Number(box[1]) + Number(box[3])) / 2, (Number(box[2]) + Number(box[4])) / 2].map(Math.round);
+      else { console.log('    ' + (seen.match(/(text|content-desc)="[^"]+"/g) || []).slice(0, 25).join(' ')); await wait(1000); }
+    }
+    assert(target, 'the picture is in the list');
+    await shell('input tap ' + target.join(' '));
+    await wait(1500);
+    if (!await emulator.inFront()) await shot('17-phone-chosen');
+    assert(await becomes(emulator.inFront, true), 'the app is back');
+    await until(() => S.background.hasPicture());
+    await wait(1200);
+    await shot('18-phone-background');
+  });
 
   // Back on the first page closes the app. Android 16 has a new way to tell about Back, so it has to be tried.
-  while (await page.evaluate(() => S.app.depth()) > 1) await press(BACK);
-  await press(BACK);
-  assert(await becomes(emulator.inFront, false), 'Back closes the app');
-  step('Back on the first page closes the app');
+  await part('Back on the first page closes the app', async () => {
+    while (await page.evaluate(() => S.app.depth()) > 1) await press(BACK);
+    await press(BACK);
+    assert(await becomes(emulator.inFront, false), 'Back closes the app');
+  });
 
   // A tablet, which is the same emulator with another screen.
-  await emulator.stop();
-  await shell('wm size 1600x2560');
-  await shell('wm density 320');
-  await wait(3000);
-  await start();
-  await cards();
-  near(place.scale, 2 * 0.64, 'the size on a tablet');
-  await wait(1500);
-  await shot('20-tablet-home');
-  await tap('.card', 'Nordljuset');
-  await until(() => !!document.querySelector('.actions .button'));
-  await tap('.actions .button');
-  await playing();
-  await settle();
-  assert(place.inner[0] < place.inner[1], 'a tablet is not turned');
-  for (const side of ['left', 'top', 'right', 'bottom']) near(place[side], 0, 'the whole screen of a tablet: ' + side);
-  await wait(1500);
-  assert(await colours() >= 4, 'the picture shows on a tablet: ' + await colours());
-  await shot('21-tablet-upright');
-  await shell('settings put system user_rotation 1');
-  await until(() => innerWidth > innerHeight);
-  await settle();
-  await wait(700);
-  assert(await colours() >= 4, 'and when it has been turned: ' + await colours());
-  await show();
-  await shot('22-tablet-sideways');
-  await shell('settings put system user_rotation 0');
-  step('a tablet, with a film that turns with it');
+  await part('a tablet, with a film that turns with it', async () => {
+    await emulator.stop();
+    await shell('wm size 1600x2560');
+    await shell('wm density 320');
+    await wait(3000);
+    await start();
+    await cards();
+    near(place.scale, 2 * 0.64, 'the size on a tablet');
+    await wait(1500);
+    await shot('20-tablet-home');
+    await tap('.card', 'Nordljuset');
+    await until(() => !!document.querySelector('.actions .button'));
+    await tap('.actions .button');
+    await playing();
+    await settle();
+    assert(place.inner[0] < place.inner[1], 'a tablet is not turned');
+    for (const side of ['left', 'top', 'right', 'bottom']) near(place[side], 0, 'the whole screen of a tablet: ' + side);
+    await wait(1500);
+    assert(await colours() >= 4, 'the picture shows on a tablet: ' + await colours());
+    await shot('21-tablet-upright');
+    await shell('settings put system user_rotation 1');
+    await until(() => innerWidth > innerHeight);
+    await settle();
+    await wait(700);
+    assert(await colours() >= 4, 'and when it has been turned: ' + await colours());
+    await show();
+    await shot('22-tablet-sideways');
+    await shell('settings put system user_rotation 0');
+  });
 
   assert.deepStrictEqual(errors, []);
+  assert.deepStrictEqual(failed, []);
   console.log('Everything passed.');
   process.exit(0);
 })().catch(async (error) => {
