@@ -177,7 +177,7 @@ let last = null;
     await wait(2500);
     assert(await time() > after, 'goes on: ' + after + ' ' + await time());
     await show();
-    await tap('.player .round-back');
+    await tap('.rounds .round-back');
     await until(() => !document.body.classList.contains('playing') && innerWidth < innerHeight);
     await settle();
     assert(place.top > 20 * density, 'the bars are back: ' + JSON.stringify(place));
