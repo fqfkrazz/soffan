@@ -57,7 +57,8 @@ Nothing has to be installed on your server.
 
 ## Install on Google TV, a phone or a tablet
 
-It is the same file everywhere: `Soffan-…-Android.apk` from the latest release.
+It is the same file everywhere: `Soffan-…-Android.apk` from the latest release. It has been tried on Android 11 to 16. It is made
+for Android 8 to 10 too, but nobody has tried it there yet, so please tell if something is wrong.
 
 **On a phone or tablet** you open the file, and allow the app you opened it with to install others. Turn that off again
 afterwards. From some time in 2027 Android asks for more before it installs apps from outside Google Play.
